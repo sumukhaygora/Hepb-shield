@@ -1,0 +1,1459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HepB Shield — Organizer Admin Portal</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    html {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      background: linear-gradient(180deg, #ffffff 0%, #f0fdfa 45%, #f8fafc 100%);
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .animate-fade-up { animation: fadeSlideUp 0.35s ease forwards; }
+    .animate-pop-in { animation: popIn 0.3s ease forwards; }
+    #adminQrPreview img,
+    #adminQrPreview canvas {
+      margin: 0 auto;
+      border-radius: 10px;
+      max-width: 100%;
+      height: auto;
+    }
+    #studentQrModalBox img,
+    #studentQrModalBox canvas {
+      margin: 0 auto;
+      border-radius: 10px;
+      max-width: 100%;
+      height: auto;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-teal-100 selection:text-teal-900">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
+
+  <!-- PIN Lock Screen (Bright White + Vibrant Teal/Sky) -->
+  <div id="pinLockScreen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gradient-to-br from-white via-teal-50/70 to-sky-50">
+    <div class="animate-pop-in w-full max-w-md bg-white rounded-3xl border border-teal-100 shadow-2xl shadow-teal-900/10 overflow-hidden">
+      <div class="h-2 bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500"></div>
+      <div class="p-7 sm:p-8 space-y-5 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center mx-auto shadow-lg shadow-teal-500/25">
+          <i data-lucide="shield-check" class="w-8 h-8"></i>
+        </div>
+        <div>
+          <span class="inline-block px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-700 text-[11px] font-extrabold uppercase tracking-wider">Organizer Access</span>
+          <h1 class="mt-2 text-2xl font-extrabold text-slate-900">HepB Shield Admin Portal</h1>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">Manage UPI payment settings, verify student proofs, and export vaccination lists.</p>
+        </div>
+        <form id="pinLoginForm" class="space-y-3 text-left">
+          <label for="pinInput" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Enter Admin PIN</label>
+          <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="Default PIN: 2026"
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center text-lg font-mono font-bold tracking-[0.35em] focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
+          <p id="pinError" class="hidden text-xs font-semibold text-rose-600 text-center">Incorrect PIN. Try 2026 (or your custom PIN).</p>
+          <button type="submit" class="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 hover:from-emerald-500 hover:to-sky-500 text-white font-bold text-sm shadow-lg shadow-teal-600/25 transition">
+            <i data-lucide="unlock" class="w-4 h-4"></i>
+            <span>Unlock Admin Dashboard</span>
+          </button>
+        </form>
+        <div class="text-[11px] text-slate-400">Default PIN is <span class="font-mono font-bold text-teal-700">2026</span> • Customizable inside Payment Setup</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Admin Shell -->
+  <div id="adminApp" class="hidden flex-1 flex flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-teal-100 shadow-sm shadow-teal-900/5">
+      <div class="h-1 bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500"></div>
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-600 to-sky-600 text-white flex items-center justify-center shadow-md shrink-0">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div id="adminNavTitle" class="font-extrabold text-slate-900 text-sm sm:text-base leading-tight truncate">HepB Shield Drive</div>
+            <div class="text-[11px] sm:text-xs font-semibold text-sky-600 truncate">Organizer Admin &amp; Verification Console</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="quickScanBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-sm transition">
+            <i data-lucide="scan-line" class="w-4 h-4"></i>
+            <span>Scan Vaccine QR</span>
+          </button>
+          <button id="openAddModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-sm transition">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Add Student</span>
+          </button>
+          <button id="lockAdminBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition" title="Lock Admin Portal">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Lock</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+      <!-- KPI Summary Cards -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-500 uppercase tracking-wide">Total Registered</span>
+            <span class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></span>
+          </div>
+          <div id="kpiTotal" class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900">0</div>
+          <div class="text-[11px] text-slate-500 mt-0.5">Friends enrolled</div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-emerald-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-emerald-700 uppercase tracking-wide">Verified Paid</span>
+            <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="badge-check" class="w-4 h-4"></i></span>
+          </div>
+          <div id="kpiVerified" class="mt-2 text-2xl sm:text-3xl font-extrabold text-emerald-700">0</div>
+          <div class="text-[11px] text-emerald-600 mt-0.5"><span id="kpiPending">0</span> pending review</div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-indigo-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-indigo-700 uppercase tracking-wide">Vaccinated</span>
+            <span class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="syringe" class="w-4 h-4"></i></span>
+          </div>
+          <div id="kpiVaccinated" class="mt-2 text-2xl sm:text-3xl font-extrabold text-indigo-700">0</div>
+          <div id="kpiVaccinatedSub" class="text-[11px] text-indigo-600 mt-0.5">0% shots recorded</div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-teal-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-teal-700 uppercase tracking-wide">Total Collection</span>
+            <span class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center"><i data-lucide="indian-rupee" class="w-4 h-4"></i></span>
+          </div>
+          <div id="kpiCollection" class="mt-2 text-2xl sm:text-3xl font-extrabold text-teal-700">₹0</div>
+          <div id="kpiVerifiedCollection" class="text-[11px] text-slate-500 mt-0.5">₹0 verified</div>
+        </div>
+      </section>
+
+      <!-- Tab Navigation -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-1.5 inline-flex flex-wrap gap-1.5 shadow-sm">
+        <button type="button" data-admintab="registrations" class="admin-tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-teal-600 text-white shadow-sm transition">
+          <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+          <span>Registrations &amp; Proofs</span>
+        </button>
+        <button type="button" data-admintab="scanner" class="admin-tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-teal-50 hover:text-teal-800 transition">
+          <i data-lucide="scan-line" class="w-4 h-4"></i>
+          <span>Scan Vaccine QR</span>
+        </button>
+        <button type="button" data-admintab="settings" class="admin-tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-teal-50 hover:text-teal-800 transition">
+          <i data-lucide="qr-code" class="w-4 h-4"></i>
+          <span>Payment &amp; UPI Setup</span>
+        </button>
+        <button type="button" data-admintab="exports" class="admin-tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-teal-50 hover:text-teal-800 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Export &amp; Sync</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: REGISTRATIONS TABLE -->
+      <section id="tabRegistrations" class="admin-tab-panel animate-fade-up bg-white rounded-3xl border border-slate-200 shadow-lg shadow-slate-200/40 overflow-hidden">
+        <!-- Toolbar -->
+        <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="relative flex-1 max-w-md">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="searchInput" type="text" placeholder="Search name, roll no, univ reg, WhatsApp, or UTR..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="statusFilter" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 focus:outline-none focus:border-teal-500">
+              <option value="ALL">All Statuses</option>
+              <option value="Verified">Verified</option>
+              <option value="Pending">Pending</option>
+              <option value="Flagged">Flagged</option>
+            </select>
+            <select id="vaxFilter" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 focus:outline-none focus:border-teal-500">
+              <option value="ALL">All Vaccine Status</option>
+              <option value="VACCINATED">Vaccinated ✓</option>
+              <option value="NOT_VACCINATED">Not Taken Yet</option>
+            </select>
+            <button id="refreshDataBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 text-xs font-bold transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+            </button>
+            <button id="loadDemoBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Load Sample Data
+            </button>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                <th class="py-3.5 px-4">Student</th>
+                <th class="py-3.5 px-4">Roll &amp; Univ Reg</th>
+                <th class="py-3.5 px-4">Dose &amp; Fee</th>
+                <th class="py-3.5 px-4">UTR / Proof</th>
+                <th class="py-3.5 px-4">Payment</th>
+                <th class="py-3.5 px-4">Vaccine Shot</th>
+                <th class="py-3.5 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="recordsTableBody" class="divide-y divide-slate-100 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+        <div id="emptyStateBox" class="hidden p-10 text-center space-y-2">
+          <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-600 flex items-center justify-center mx-auto">
+            <i data-lucide="inbox" class="w-6 h-6"></i>
+          </div>
+          <div class="font-bold text-slate-800 text-sm">No matching registrations found</div>
+          <p class="text-xs text-slate-500 max-w-sm mx-auto">Registrations submitted in the Student Portal appear here automatically, or click "Load Sample Data" to preview.</p>
+        </div>
+      </section>
+
+      <!-- TAB: SCAN VACCINE QR -->
+      <section id="tabScanner" class="admin-tab-panel hidden animate-fade-up space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Left: Camera & File Scanner -->
+          <div class="lg:col-span-6 bg-white rounded-3xl border border-teal-200 p-5 sm:p-6 shadow-lg shadow-teal-900/5 space-y-4">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="scan-line" class="w-5 h-5 text-teal-600"></i>
+                  <span>Vaccination Desk QR Scanner</span>
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">Scan a student's Vaccine Pass QR (from phone or PDF) to record their shot.</p>
+              </div>
+              <span id="scannerLiveBadge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> Live
+              </span>
+            </div>
+
+            <!-- Camera Preview Box -->
+            <div class="relative rounded-2xl overflow-hidden bg-slate-900 border-2 border-teal-100 min-h-[240px] flex items-center justify-center">
+              <div id="qrReaderBox" class="w-full"></div>
+              <div id="cameraIdleOverlay" class="p-6 text-center space-y-3">
+                <div class="w-12 h-12 rounded-2xl bg-teal-500/20 text-teal-300 flex items-center justify-center mx-auto">
+                  <i data-lucide="camera" class="w-6 h-6"></i>
+                </div>
+                <div class="text-xs sm:text-sm font-semibold text-white">Camera Ready for Check-In</div>
+                <p class="text-[11px] text-slate-300 max-w-xs mx-auto">Click Start Camera to scan student QR codes, or upload a QR image / enter Pass Code below.</p>
+              </div>
+            </div>
+
+            <!-- Scanner Controls -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="startCameraBtn" type="button" class="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-sm transition">
+                <i data-lucide="camera" class="w-4 h-4"></i> Start Camera
+              </button>
+              <button id="stopCameraBtn" type="button" class="hidden inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-sm transition">
+                <i data-lucide="camera-off" class="w-4 h-4"></i> Stop Camera
+              </button>
+              <button id="scanQrImageBtn" type="button" class="inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold transition">
+                <i data-lucide="image" class="w-4 h-4"></i> Scan QR Image
+              </button>
+              <input id="scanQrFileInput" type="file" accept="image/*" class="hidden" />
+            </div>
+
+            <!-- Manual / Paste Lookup Fallback -->
+            <div class="pt-3 border-t border-slate-100 space-y-2">
+              <label for="manualLookupInput" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Quick Manual Lookup (Pass Code, Roll No, or Paste QR Data)</label>
+              <div class="flex gap-2">
+                <input id="manualLookupInput" type="text" placeholder="e.g., VAX-104-481021 or Roll 104"
+                  class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
+                <button id="manualLookupBtn" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0 transition">Find</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Scanned Student Verification & Record Shot Panel -->
+          <div class="lg:col-span-6 bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-lg shadow-slate-200/40 flex flex-col justify-between gap-4">
+            <div id="scanResultEmpty" class="flex-1 flex flex-col items-center justify-center text-center py-10 space-y-3">
+              <div class="w-16 h-16 rounded-3xl bg-teal-50 border border-teal-100 text-teal-600 flex items-center justify-center">
+                <i data-lucide="syringe" class="w-8 h-8"></i>
+              </div>
+              <h3 class="font-extrabold text-slate-900 text-base">Waiting for Student QR Scan</h3>
+              <p class="text-xs text-slate-500 max-w-xs">Once scanned, the student's registration, payment status, and dose details will appear here for one-tap vaccination check-in.</p>
+            </div>
+
+            <div id="scanResultCard" class="hidden space-y-4">
+              <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+                <div>
+                  <span id="scannedPassBadge" class="inline-block font-mono text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">VAX-000-000000</span>
+                  <h3 id="scannedName" class="mt-1.5 text-xl font-extrabold text-slate-900">—</h3>
+                  <div id="scannedSub" class="text-xs text-slate-500 mt-0.5">—</div>
+                </div>
+                <span id="scannedVaxStatusPill" class="px-3 py-1 rounded-full text-xs font-extrabold border">Not Taken</span>
+              </div>
+
+              <!-- Duplicate Vaccination Warning Banner -->
+              <div id="alreadyVaxBanner" class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 p-3.5 text-xs text-indigo-900 flex items-start gap-2.5">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5"></i>
+                <div>
+                  <div class="font-extrabold">Already Recorded as Vaccinated!</div>
+                  <div id="alreadyVaxTime" class="text-indigo-700 mt-0.5">Recorded earlier</div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3 text-xs">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <div class="text-slate-400 font-bold uppercase text-[10px]">Dose &amp; Fee</div>
+                  <div id="scannedDoseFee" class="font-extrabold text-slate-900 mt-0.5">—</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                  <div class="text-slate-400 font-bold uppercase text-[10px]">Payment &amp; UTR</div>
+                  <div id="scannedPaymentUtr" class="font-mono font-bold text-slate-900 mt-0.5 truncate">—</div>
+                </div>
+              </div>
+
+              <!-- Vaccination Desk Input Fields -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="vaxBatchInput" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Vaccine Batch / Lot No.</label>
+                  <input id="vaxBatchInput" type="text" placeholder="e.g., HEPB-2026-B4"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono font-semibold focus:outline-none focus:border-teal-500" />
+                </div>
+                <div>
+                  <label for="vaxNotesInput" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">Administered By / Note</label>
+                  <input id="vaxNotesInput" type="text" placeholder="e.g., Left Deltoid • Nurse Desk 1"
+                    class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-teal-500" />
+                </div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+                <button id="confirmVaccinateBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 hover:from-emerald-500 hover:to-sky-500 text-white font-extrabold text-sm shadow-lg shadow-teal-600/20 transition">
+                  <i data-lucide="shield-check" class="w-4 h-4"></i>
+                  <span>Confirm &amp; Record Vaccine Taken</span>
+                </button>
+                <button id="clearScanBtn" type="button" class="px-4 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Clear</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recently Vaccinated Live Log -->
+        <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+            <div class="flex items-center gap-2">
+              <i data-lucide="activity" class="w-4 h-4 text-indigo-600"></i>
+              <h3 class="font-extrabold text-slate-900 text-sm sm:text-base">Recent Vaccination Check-Ins</h3>
+              <span id="recentVaxCount" class="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-200">0 Recorded</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="scannerDosePdfSelect" class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/50 text-xs font-bold text-indigo-900 focus:outline-none focus:border-indigo-500">
+                <option value="ALL">All Doses (Vaccinated)</option>
+                <option value="Dose 1 (Initial)">Dose 1 (Initial)</option>
+                <option value="Dose 2 (1 Month)">Dose 2 (1 Month)</option>
+                <option value="Dose 3 (6 Months)">Dose 3 (6 Months)</option>
+                <option value="Full 3-Dose Schedule">Full 3-Dose Schedule</option>
+              </select>
+              <button id="scannerDosePdfBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm transition">
+                <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                <span>Download Dose Vaccinated PDF</span>
+              </button>
+            </div>
+          </div>
+          <div id="recentVaxList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: PAYMENT & UPI SETUP -->
+      <section id="tabSettings" class="admin-tab-panel hidden animate-fade-up grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-lg shadow-slate-200/40">
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Drive &amp; Payment Gateway Configuration</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">Changes saved here update the live UPI QR code and fee inside the Student Registration app.</p>
+
+          <form id="adminSettingsForm" class="mt-5 space-y-4">
+            <div>
+              <label for="cfgDriveTitle" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1">Drive Title</label>
+              <input id="cfgDriveTitle" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:border-teal-500" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="cfgPayeeName" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1">Payee Name (Bank/UPI)</label>
+                <input id="cfgPayeeName" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:border-teal-500" />
+              </div>
+              <div>
+                <label for="cfgUpiId" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1">UPI ID (VPA)</label>
+                <input id="cfgUpiId" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold focus:outline-none focus:border-teal-500" />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label for="cfgFee" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1">Fee per Dose (₹)</label>
+                <input id="cfgFee" type="number" min="1" max="50000" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold focus:outline-none focus:border-teal-500" />
+              </div>
+              <div>
+                <label for="cfgOrgWhatsapp" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1">Organizer WhatsApp</label>
+                <input id="cfgOrgWhatsapp" type="tel" maxlength="10" placeholder="10-digit number" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:border-teal-500" />
+              </div>
+              <div>
+                <label for="cfgPin" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1">Admin PIN</label>
+                <input id="cfgPin" type="text" maxlength="8" placeholder="2026" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono font-bold focus:outline-none focus:border-teal-500" />
+              </div>
+            </div>
+            <div class="pt-2">
+              <button type="submit" class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-sm shadow-md transition">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Save Settings &amp; Refresh QR</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Live UPI QR Preview Card -->
+        <div class="lg:col-span-5 bg-white rounded-3xl border border-teal-200 p-6 sm:p-8 shadow-lg shadow-teal-900/5 flex flex-col items-center justify-center text-center space-y-4">
+          <span class="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-extrabold">Live Student Checkout QR Preview</span>
+          <div class="p-4 rounded-2xl bg-white border-2 border-teal-200 shadow-md">
+            <div id="adminQrPreview" class="w-[184px] h-[184px] flex items-center justify-center"></div>
+          </div>
+          <div>
+            <div id="previewPayeeLabel" class="font-extrabold text-slate-900 text-sm">Sumukh Y Gora • SBI - 2078</div>
+            <div id="previewUpiLabel" class="font-mono text-xs font-bold text-teal-700 mt-0.5">6361936854@ybl</div>
+            <div id="previewFeeLabel" class="text-xs font-bold text-slate-500 mt-1">₹77 per dose</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: EXPORTS & SYNC -->
+      <section id="tabExports" class="admin-tab-panel hidden animate-fade-up space-y-5">
+        <!-- Featured End-of-Dose Vaccinated Students PDF Report -->
+        <div class="bg-white rounded-3xl border-2 border-indigo-200 p-6 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex items-start gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+              <i data-lucide="file-text" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-extrabold uppercase tracking-wider">End-of-Dose Official Register</span>
+              <h3 class="mt-1 font-extrabold text-slate-900 text-base sm:text-lg">Download Vaccinated Students PDF (By Dose)</h3>
+              <p class="text-xs text-slate-500 mt-0.5 max-w-2xl">Generate a complete, print-ready landscape PDF register of every student who took a particular dose — including Name, Roll No, University Reg No, WhatsApp, Payment UTR, Vaccine Batch, Timestamp, and Pass ID.</p>
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+            <select id="exportDosePdfSelect" class="px-3.5 py-3 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
+              <option value="ALL">All Doses (All Vaccinated)</option>
+              <option value="Dose 1 (Initial)">Dose 1 (Initial)</option>
+              <option value="Dose 2 (1 Month)">Dose 2 (1 Month)</option>
+              <option value="Dose 3 (6 Months)">Dose 3 (6 Months)</option>
+              <option value="Full 3-Dose Schedule">Full 3-Dose Schedule</option>
+            </select>
+            <button id="exportDosePdfBtn" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white text-xs sm:text-sm font-extrabold shadow-md transition">
+              <i data-lucide="file-down" class="w-4 h-4"></i>
+              <span>Download Vaccinated PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="file-spreadsheet" class="w-5 h-5"></i></div>
+            <h3 class="font-extrabold text-slate-900 text-base">Export Spreadsheet (CSV)</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">Download all registered students, Roll Nos, University Reg Nos, WhatsApp numbers, UTRs, and verification status for Excel or Google Sheets.</p>
+          </div>
+          <button id="exportCsvBtn" type="button" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">Download CSV</button>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <div class="w-11 h-11 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center"><i data-lucide="contact" class="w-5 h-5"></i></div>
+            <h3 class="font-extrabold text-slate-900 text-base">WhatsApp Contacts (.vcf)</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">Export a ready-to-import vCard contact file with all registered friends' WhatsApp numbers to quickly build your vaccination drive group.</p>
+          </div>
+          <button id="exportVcfBtn" type="button" class="w-full py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">Download .VCF Contacts</button>
+        </div>
+
+        <div class="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-4">
+          <div class="space-y-2">
+            <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="hard-drive-download" class="w-5 h-5"></i></div>
+            <h3 class="font-extrabold text-slate-900 text-base">JSON Backup &amp; Restore</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">Back up all registrations or import a JSON snapshot from another organizer device.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="exportJsonBtn" type="button" class="py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">Backup JSON</button>
+            <button id="importJsonBtn" type="button" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">Import JSON</button>
+            <input id="importJsonFile" type="file" accept="application/json" class="hidden" />
+          </div>
+        </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- PROOF LIGHTBOX MODAL -->
+  <div id="proofModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="animate-pop-in w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-r from-teal-600 to-sky-600 text-white flex items-center justify-between">
+        <div class="font-bold text-sm" id="proofModalTitle">Payment Proof</div>
+        <button id="closeProofModalBtn" type="button" class="p-1 rounded-lg hover:bg-white/15"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div id="proofMeta" class="text-xs text-slate-600 bg-slate-50 rounded-xl p-3 border border-slate-200"></div>
+        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-3 flex items-center justify-center min-h-[200px]">
+          <img id="proofModalImg" src="" alt="Payment Screenshot" class="hidden max-h-[55vh] w-auto rounded-lg object-contain" />
+          <div id="proofNoImg" class="hidden text-xs text-slate-500 text-center py-8">No screenshot image attached for this entry (manual or lightweight record).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD MANUAL STUDENT MODAL -->
+  <div id="addStudentModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="animate-pop-in w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex items-center justify-between">
+        <h3 class="font-bold text-sm">Add Manual / Offline Registration</h3>
+        <button id="closeAddModalBtn" type="button" class="p-1 rounded-lg hover:bg-white/15"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <form id="addStudentForm" class="p-6 space-y-3.5">
+        <input id="addName" type="text" required placeholder="Student Full Name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        <div class="grid grid-cols-2 gap-3">
+          <input id="addRoll" type="text" required placeholder="Roll Number" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+          <input id="addUnivReg" type="text" required placeholder="Univ Reg No." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm uppercase" />
+        </div>
+        <input id="addWhatsapp" type="tel" maxlength="10" required placeholder="10-digit WhatsApp Number" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        <div class="grid grid-cols-2 gap-3">
+          <select id="addDose" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+            <option value="Dose 1 (Initial)">Dose 1 (Initial)</option>
+            <option value="Dose 2 (1 Month)">Dose 2 (1 Month)</option>
+            <option value="Dose 3 (6 Months)">Dose 3 (6 Months)</option>
+            <option value="Full 3-Dose Schedule">Full 3-Dose Schedule</option>
+          </select>
+          <input id="addAmount" type="number" min="1" value="77" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" />
+        </div>
+        <input id="addTxnId" type="text" required placeholder="Transaction ID / Cash Receipt Ref" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-mono" />
+        <div class="pt-2 flex justify-end gap-2">
+          <button id="cancelAddModalBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold text-white bg-teal-600 hover:bg-teal-500">Save Verified Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- STUDENT VACCINE PASS QR MODAL -->
+  <div id="studentQrModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+    <div class="animate-pop-in w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-teal-200 overflow-hidden text-center">
+      <div class="px-5 py-4 bg-gradient-to-r from-emerald-600 to-teal-600 text-white flex items-center justify-between">
+        <div class="font-bold text-sm" id="studentQrModalTitle">Student Vaccine Pass QR</div>
+        <button id="closeStudentQrModalBtn" type="button" class="p-1 rounded-lg hover:bg-white/15"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-6 space-y-3">
+        <div class="p-3 bg-white rounded-2xl border-2 border-teal-100 inline-block shadow-sm">
+          <div id="studentQrModalBox" class="w-[180px] h-[180px] flex items-center justify-center"></div>
+        </div>
+        <div id="studentQrModalCode" class="font-mono text-xs font-extrabold text-teal-800">VAX-000-000000</div>
+        <p class="text-xs text-slate-500">Scan this QR in the Scanner tab to test or check in this student.</p>
+        <button id="testScanThisQrBtn" type="button" class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-bold transition">Open in Vaccine Scanner</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DEFAULT_CONFIG = {
+        driveTitle: 'HepB Shield Drive',
+        payeeName: 'Sumukh Y Gora',
+        upiId: '6361936854@ybl',
+        bankLabel: 'State Bank of India - 2078',
+        accountLast4: '2078',
+        feePerDose: 77,
+        orgWhatsapp: '6361936854',
+        adminPin: '2026'
+      };
+
+      function loadStorage(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return Array.isArray(fallback) ? [...fallback] : { ...fallback };
+          const parsed = JSON.parse(raw);
+          return Array.isArray(fallback) ? parsed : { ...fallback, ...parsed };
+        } catch (e) {
+          return Array.isArray(fallback) ? [...fallback] : { ...fallback };
+        }
+      }
+
+      function saveStorage(key, value) {
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
+      }
+
+      let config = loadStorage('hepb_config_v3', DEFAULT_CONFIG);
+      let records = loadStorage('hepb_records_v1', []);
+
+      function showToast(message, type) {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const palette = type === 'error'
+          ? 'bg-rose-600 text-white border-rose-500'
+          : type === 'info'
+            ? 'bg-sky-700 text-white border-sky-500'
+            : 'bg-teal-700 text-white border-teal-500';
+        el.className = 'pointer-events-auto animate-fade-up px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-semibold ' + palette;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(function () {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(function () { el.remove(); }, 260);
+        }, 3000);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      // PIN Login
+      document.getElementById('pinLoginForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        config = loadStorage('hepb_config_v3', DEFAULT_CONFIG);
+        const entered = document.getElementById('pinInput').value.trim();
+        const expected = String(config.adminPin || '2026');
+        if (entered === expected) {
+          document.getElementById('pinError').classList.add('hidden');
+          document.getElementById('pinLockScreen').classList.add('hidden');
+          document.getElementById('adminApp').classList.remove('hidden');
+          refreshAll();
+          showToast('Welcome to HepB Shield Admin Portal!', 'success');
+        } else {
+          document.getElementById('pinError').classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('lockAdminBtn').addEventListener('click', function () {
+        document.getElementById('pinInput').value = '';
+        document.getElementById('adminApp').classList.add('hidden');
+        document.getElementById('pinLockScreen').classList.remove('hidden');
+      });
+
+      // Tabs
+      document.querySelectorAll('.admin-tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const target = btn.getAttribute('data-admintab');
+          document.querySelectorAll('.admin-tab-btn').forEach(function (b) {
+            const active = b.getAttribute('data-admintab') === target;
+            b.className = active
+              ? 'admin-tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-teal-600 text-white shadow-sm transition'
+              : 'admin-tab-btn inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-600 hover:bg-teal-50 hover:text-teal-800 transition';
+          });
+          document.getElementById('tabRegistrations').classList.toggle('hidden', target !== 'registrations');
+          document.getElementById('tabScanner').classList.toggle('hidden', target !== 'scanner');
+          document.getElementById('tabSettings').classList.toggle('hidden', target !== 'settings');
+          document.getElementById('tabExports').classList.toggle('hidden', target !== 'exports');
+          if (target === 'settings') renderAdminQrPreview();
+          if (target === 'scanner') renderRecentVaxList();
+          if (target !== 'scanner') stopCameraScanner();
+        });
+      });
+
+      // KPIs & Table
+      function renderKpis() {
+        const total = records.length;
+        const verified = records.filter(function (r) { return r.status === 'Verified'; }).length;
+        const pending = records.filter(function (r) { return !r.status || r.status === 'Pending'; }).length;
+        const vaccinated = records.filter(function (r) { return Boolean(r.vaccinated); }).length;
+        const pct = total > 0 ? Math.round((vaccinated / total) * 100) : 0;
+        const totalAmt = records.reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0);
+        const verifiedAmt = records.filter(function (r) { return r.status === 'Verified'; }).reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0);
+
+        document.getElementById('kpiTotal').textContent = String(total);
+        document.getElementById('kpiVerified').textContent = String(verified);
+        document.getElementById('kpiPending').textContent = String(pending);
+        document.getElementById('kpiVaccinated').textContent = String(vaccinated);
+        document.getElementById('kpiVaccinatedSub').textContent = pct + '% shots recorded';
+        document.getElementById('kpiCollection').textContent = '₹' + totalAmt.toLocaleString('en-IN');
+        document.getElementById('kpiVerifiedCollection').textContent = '₹' + verifiedAmt.toLocaleString('en-IN') + ' verified';
+      }
+
+      function renderTable() {
+        const q = document.getElementById('searchInput').value.trim().toLowerCase();
+        const st = document.getElementById('statusFilter').value;
+        const vf = document.getElementById('vaxFilter').value;
+        const tbody = document.getElementById('recordsTableBody');
+        const empty = document.getElementById('emptyStateBox');
+
+        const filtered = records.filter(function (r) {
+          const rStatus = r.status || 'Pending';
+          if (st !== 'ALL' && rStatus !== st) return false;
+          if (vf === 'VACCINATED' && !r.vaccinated) return false;
+          if (vf === 'NOT_VACCINATED' && r.vaccinated) return false;
+          if (!q) return true;
+          const hay = [r.name, r.rollNo, r.univRegNo, r.whatsapp, r.txnId, r.receiptId, r.vaccinePassId, r.dose].join(' ').toLowerCase();
+          return hay.indexOf(q) !== -1;
+        });
+
+        tbody.innerHTML = '';
+        if (!filtered.length) {
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+
+        filtered.forEach(function (r) {
+          const origIdx = records.indexOf(r);
+          const status = r.status || 'Pending';
+          const badgeClass = status === 'Verified'
+            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+            : status === 'Flagged'
+              ? 'bg-rose-50 text-rose-700 border-rose-200'
+              : 'bg-amber-50 text-amber-700 border-amber-200';
+
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-teal-50/30 transition';
+          tr.innerHTML =
+            '<td class="py-3.5 px-4">'
+              + '<div class="font-bold text-slate-900">' + escapeHtml(r.name) + '</div>'
+              + '<div class="text-[11px] text-slate-500">+91 ' + escapeHtml(r.whatsapp) + ' • ' + escapeHtml(r.timestamp || '') + '</div>'
+            + '</td>'
+            + '<td class="py-3.5 px-4">'
+              + '<div class="font-bold text-slate-800">Roll ' + escapeHtml(r.rollNo) + '</div>'
+              + '<div class="text-[11px] font-mono text-slate-500">' + escapeHtml(r.univRegNo) + '</div>'
+            + '</td>'
+            + '<td class="py-3.5 px-4">'
+              + '<div class="font-extrabold text-teal-700">₹' + escapeHtml(r.amount) + '</div>'
+              + '<div class="text-[11px] text-slate-500">' + escapeHtml(r.dose) + '</div>'
+            + '</td>'
+            + '<td class="py-3.5 px-4">'
+              + '<div class="font-mono text-xs font-bold text-slate-800">' + escapeHtml(r.txnId) + '</div>'
+              + '<button type="button" data-proof-idx="' + origIdx + '" class="view-proof-btn mt-1 text-[11px] font-bold text-sky-600 hover:text-sky-800 underline">View Proof</button>'
+            + '</td>'
+            + '<td class="py-3.5 px-4">'
+              + '<span class="inline-flex px-2.5 py-1 rounded-full border text-[11px] font-extrabold ' + badgeClass + '">' + escapeHtml(status) + '</span>'
+            + '</td>'
+            + '<td class="py-3.5 px-4">'
+              + (r.vaccinated
+                  ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border bg-indigo-50 text-indigo-700 border-indigo-200 text-[11px] font-extrabold">Taken ✓</span><div class="text-[10px] text-slate-500 mt-0.5">' + escapeHtml(r.vaccinatedAt || '') + '</div>'
+                  : '<span class="inline-flex px-2.5 py-1 rounded-full border bg-slate-50 text-slate-500 border-slate-200 text-[11px] font-bold">Not Taken</span>')
+            + '</td>'
+            + '<td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">'
+              + '<button type="button" data-verify-idx="' + origIdx + '" class="verify-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">' + (status === 'Verified' ? 'Unverify' : 'Verify') + '</button>'
+              + '<button type="button" data-qr-idx="' + origIdx + '" class="qr-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition">QR</button>'
+              + '<button type="button" data-pdf-idx="' + origIdx + '" class="pdf-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 transition">PDF</button>'
+              + '<button type="button" data-wa-idx="' + origIdx + '" class="wa-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 transition">WA</button>'
+              + '<button type="button" data-del-idx="' + origIdx + '" class="del-btn px-2 py-1.5 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 transition">✕</button>'
+            + '</td>';
+          tbody.appendChild(tr);
+        });
+
+        tbody.querySelectorAll('.verify-btn').forEach(function (b) {
+          b.addEventListener('click', function () {
+            const i = Number(b.getAttribute('data-verify-idx'));
+            if (!records[i]) return;
+            records[i].status = records[i].status === 'Verified' ? 'Pending' : 'Verified';
+            saveStorage('hepb_records_v1', records);
+            renderKpis();
+            renderTable();
+            showToast(records[i].name + ' marked as ' + records[i].status + '.', 'success');
+          });
+        });
+
+        tbody.querySelectorAll('.view-proof-btn').forEach(function (b) {
+          b.addEventListener('click', function () {
+            const i = Number(b.getAttribute('data-proof-idx'));
+            const r = records[i];
+            if (!r) return;
+            document.getElementById('proofModalTitle').textContent = 'Proof — ' + r.name + ' (Roll ' + r.rollNo + ')';
+            document.getElementById('proofMeta').innerHTML =
+              '<strong>UTR:</strong> <span class="font-mono">' + escapeHtml(r.txnId) + '</span> &nbsp;|&nbsp; '
+              + '<strong>Amount:</strong> ₹' + escapeHtml(r.amount) + ' &nbsp;|&nbsp; '
+              + '<strong>Mode:</strong> ' + escapeHtml(r.paymentMode || 'UPI');
+            const img = document.getElementById('proofModalImg');
+            const noImg = document.getElementById('proofNoImg');
+            if (r.screenshotDataUrl && r.screenshotDataUrl.startsWith('data:image/')) {
+              img.src = r.screenshotDataUrl;
+              img.classList.remove('hidden');
+              noImg.classList.add('hidden');
+            } else {
+              img.classList.add('hidden');
+              noImg.classList.remove('hidden');
+            }
+            document.getElementById('proofModal').classList.remove('hidden');
+          });
+        });
+
+        tbody.querySelectorAll('.qr-btn').forEach(function (b) {
+          b.addEventListener('click', function () {
+            const i = Number(b.getAttribute('data-qr-idx'));
+            if (records[i]) openStudentQrModal(records[i]);
+          });
+        });
+
+        tbody.querySelectorAll('.pdf-btn').forEach(function (b) {
+          b.addEventListener('click', function () {
+            const i = Number(b.getAttribute('data-pdf-idx'));
+            if (records[i]) generateStudentPdf(records[i]);
+          });
+        });
+
+        tbody.querySelectorAll('.wa-btn').forEach(function (b) {
+          b.addEventListener('click', function () {
+            const i = Number(b.getAttribute('data-wa-idx'));
+            const r = records[i];
+            if (!r) return;
+            const msg = 'Hi ' + r.name + '! Your Hepatitis B vaccination registration (Roll ' + r.rollNo + ', Receipt ' + r.receiptId + ') is ' + (r.status || 'Pending') + '. Stay protected!';
+            window.open('https://wa.me/91' + String(r.whatsapp || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(msg), '_blank', 'noopener,noreferrer');
+          });
+        });
+
+        tbody.querySelectorAll('.del-btn').forEach(function (b) {
+          b.addEventListener('click', function () {
+            const i = Number(b.getAttribute('data-del-idx'));
+            if (!records[i]) return;
+            const removed = records.splice(i, 1)[0];
+            saveStorage('hepb_records_v1', records);
+            renderKpis();
+            renderTable();
+            showToast('Removed ' + removed.name + '.', 'info');
+          });
+        });
+      }
+
+      document.getElementById('closeProofModalBtn').addEventListener('click', function () {
+        document.getElementById('proofModal').classList.add('hidden');
+      });
+
+      document.getElementById('searchInput').addEventListener('input', renderTable);
+      document.getElementById('statusFilter').addEventListener('change', renderTable);
+      document.getElementById('refreshDataBtn').addEventListener('click', function () {
+        refreshAll();
+        showToast('Synced latest registrations.', 'info');
+      });
+
+      // Sample Data Loader
+      document.getElementById('loadDemoBtn').addEventListener('click', function () {
+        const samples = [
+          { receiptId: 'RCPT-481021', vaccinePassId: 'VAX-104-481021', orderId: 'HEPB-481021', timestamp: 'Today, 10:15 AM', driveTitle: config.driveTitle, name: 'Ananya Rao', rollNo: '104', univRegNo: '24MBBS0104', whatsapp: '9845012341', dose: 'Dose 1 (Initial)', amount: config.feePerDose || 77, paymentMode: 'UPI QR Scan', txnId: '432910293847', status: 'Verified', vaccinated: true, vaccinatedAt: 'Today, 10:45 AM', vaccineBatch: 'HEPB-2026-B4', vaccinatedNotes: 'Left Deltoid', screenshotDataUrl: '' },
+          { receiptId: 'RCPT-481098', vaccinePassId: 'VAX-142-481098', orderId: 'HEPB-481098', timestamp: 'Today, 11:02 AM', driveTitle: config.driveTitle, name: 'Rohan Kulkarni', rollNo: '142', univRegNo: '24MBBS0142', whatsapp: '9900112233', dose: 'Full 3-Dose Schedule', amount: (config.feePerDose || 77) * 3, paymentMode: 'Google Pay', txnId: '432918274651', status: 'Pending', vaccinated: false, vaccinatedAt: '', vaccineBatch: '', vaccinatedNotes: '', screenshotDataUrl: '' },
+          { receiptId: 'RCPT-481154', vaccinePassId: 'VAX-189-481154', orderId: 'HEPB-481154', timestamp: 'Today, 12:30 PM', driveTitle: config.driveTitle, name: 'Meera Nair', rollNo: '189', univRegNo: '24MBBS0189', whatsapp: '9740192837', dose: 'Dose 2 (1 Month)', amount: config.feePerDose || 77, paymentMode: 'PhonePe', txnId: '432922334455', status: 'Verified', vaccinated: false, vaccinatedAt: '', vaccineBatch: '', vaccinatedNotes: '', screenshotDataUrl: '' }
+        ];
+        records = samples.concat(records);
+        saveStorage('hepb_records_v1', records);
+        renderKpis();
+        renderTable();
+        showToast('Loaded 3 sample student registrations!', 'success');
+      });
+
+      // Manual Student Add Modal
+      document.getElementById('openAddModalBtn').addEventListener('click', function () {
+        document.getElementById('addAmount').value = config.feePerDose || 77;
+        document.getElementById('addStudentModal').classList.remove('hidden');
+      });
+      function closeAddModal() { document.getElementById('addStudentModal').classList.add('hidden'); }
+      document.getElementById('closeAddModalBtn').addEventListener('click', closeAddModal);
+      document.getElementById('cancelAddModalBtn').addEventListener('click', closeAddModal);
+
+      document.getElementById('addStudentForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const rec = {
+          receiptId: 'RCPT-' + Date.now().toString().slice(-6),
+          orderId: 'MANUAL-' + Math.floor(1000 + Math.random() * 9000),
+          timestamp: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+          driveTitle: config.driveTitle,
+          name: document.getElementById('addName').value.trim(),
+          rollNo: document.getElementById('addRoll').value.trim(),
+          univRegNo: document.getElementById('addUnivReg').value.trim().toUpperCase(),
+          whatsapp: document.getElementById('addWhatsapp').value.replace(/\D/g, '').slice(0, 10),
+          dose: document.getElementById('addDose').value,
+          amount: Math.max(1, Number(document.getElementById('addAmount').value) || 77),
+          paymentMode: 'Manual / Desk Entry',
+          txnId: document.getElementById('addTxnId').value.trim(),
+          status: 'Verified',
+          screenshotDataUrl: ''
+        };
+        records.unshift(rec);
+        saveStorage('hepb_records_v1', records);
+        document.getElementById('addStudentForm').reset();
+        closeAddModal();
+        renderKpis();
+        renderTable();
+        showToast('Added ' + rec.name + ' as Verified!', 'success');
+      });
+
+      // Settings Form & QR Preview
+      function syncSettingsForm() {
+        document.getElementById('adminNavTitle').textContent = config.driveTitle || DEFAULT_CONFIG.driveTitle;
+        document.getElementById('cfgDriveTitle').value = config.driveTitle || DEFAULT_CONFIG.driveTitle;
+        document.getElementById('cfgPayeeName').value = config.payeeName || DEFAULT_CONFIG.payeeName;
+        document.getElementById('cfgUpiId').value = config.upiId || DEFAULT_CONFIG.upiId;
+        document.getElementById('cfgFee').value = config.feePerDose || 77;
+        document.getElementById('cfgOrgWhatsapp').value = config.orgWhatsapp || '';
+        document.getElementById('cfgPin').value = config.adminPin || '2026';
+        renderAdminQrPreview();
+      }
+
+      function renderAdminQrPreview() {
+        const box = document.getElementById('adminQrPreview');
+        if (!box) return;
+        box.innerHTML = '';
+        const amt = Number(config.feePerDose || 77).toFixed(2);
+        const uri = 'upi://pay?pa=' + encodeURIComponent(config.upiId || DEFAULT_CONFIG.upiId)
+          + '&pn=' + encodeURIComponent(config.payeeName || DEFAULT_CONFIG.payeeName)
+          + '&am=' + encodeURIComponent(amt) + '&cu=INR';
+        document.getElementById('previewPayeeLabel').textContent = config.payeeName || DEFAULT_CONFIG.payeeName;
+        document.getElementById('previewUpiLabel').textContent = config.upiId || DEFAULT_CONFIG.upiId;
+        document.getElementById('previewFeeLabel').textContent = '₹' + (config.feePerDose || 77) + ' per dose';
+        if (typeof window.QRCode === 'function') {
+          try {
+            new window.QRCode(box, { text: uri, width: 180, height: 180, colorDark: '#0f766e', colorLight: '#ffffff', correctLevel: window.QRCode.CorrectLevel.M });
+            return;
+          } catch (e) {}
+        }
+        box.innerHTML = '<div class="text-xs font-mono text-teal-700">' + escapeHtml(config.upiId) + '</div>';
+      }
+
+      document.getElementById('adminSettingsForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        config.driveTitle = document.getElementById('cfgDriveTitle').value.trim() || DEFAULT_CONFIG.driveTitle;
+        config.payeeName = document.getElementById('cfgPayeeName').value.trim() || DEFAULT_CONFIG.payeeName;
+        config.upiId = document.getElementById('cfgUpiId').value.trim() || DEFAULT_CONFIG.upiId;
+        config.feePerDose = Math.max(1, Number(document.getElementById('cfgFee').value) || 77);
+        config.orgWhatsapp = document.getElementById('cfgOrgWhatsapp').value.replace(/\D/g, '').slice(0, 10);
+        config.adminPin = document.getElementById('cfgPin').value.trim() || '2026';
+        saveStorage('hepb_config_v3', config);
+        syncSettingsForm();
+        showToast('Saved! Student Portal QR & fee updated.', 'success');
+      });
+
+      // PDF Receipt Generator for Admin
+      function generateStudentPdf(rec) {
+        if (!window.jspdf || !window.jspdf.jsPDF) { window.print(); return; }
+        const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageW = doc.internal.pageSize.getWidth();
+        doc.setFillColor(13, 148, 136);
+        doc.rect(0, 0, pageW, 38, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(18);
+        doc.text(rec.driveTitle || 'HepB Shield Vaccination Drive', 16, 18);
+        doc.setFontSize(10);
+        doc.text('ADMIN VERIFIED PAYMENT RECEIPT  |  ' + (rec.receiptId || ''), 16, 28);
+
+        let y = 52;
+        const rows = [
+          ['Student Name', rec.name],
+          ['Roll Number', rec.rollNo],
+          ['University Reg No.', rec.univRegNo],
+          ['WhatsApp Number', '+91 ' + rec.whatsapp],
+          ['Vaccination Dose', rec.dose],
+          ['Amount Paid', 'INR ' + rec.amount + '.00'],
+          ['Transaction ID / UTR', rec.txnId],
+          ['Verification Status', rec.status || 'Pending']
+        ];
+        rows.forEach(function (p, i) {
+          if (i % 2 === 0) { doc.setFillColor(248, 250, 252); doc.rect(16, y - 5.5, pageW - 32, 8.5, 'F'); }
+          doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(100, 116, 139); doc.text(p[0], 20, y);
+          doc.setTextColor(15, 23, 42); doc.text(String(p[1]), 82, y);
+          y += 9.5;
+        });
+        doc.save('HepB_Admin_Receipt_' + (rec.rollNo || '00') + '.pdf');
+        showToast('Downloaded receipt PDF for ' + rec.name, 'success');
+      }
+
+      // Exports (CSV, VCF, JSON)
+      function downloadFile(content, filename, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function generateDoseVaccinatedPdf(selectedDose) {
+        const doseKey = selectedDose || 'ALL';
+        const list = records.filter(function (r) {
+          if (!r.vaccinated) return false;
+          if (doseKey === 'ALL') return true;
+          return r.dose === doseKey;
+        });
+
+        if (!list.length) {
+          showToast('No vaccinated students recorded yet for "' + (doseKey === 'ALL' ? 'All Doses' : doseKey) + '".', 'info');
+          return;
+        }
+        if (!window.jspdf || !window.jspdf.jsPDF) {
+          showToast('PDF engine unavailable — opening print dialog.', 'info');
+          window.print();
+          return;
+        }
+
+        const doc = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+        const pageW = doc.internal.pageSize.getWidth();
+        const pageH = doc.internal.pageSize.getHeight();
+        const nowStr = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+        const doseLabel = doseKey === 'ALL' ? 'All Doses Combined' : doseKey;
+
+        function drawHeader(pageNum) {
+          doc.setFillColor(13, 148, 136);
+          doc.rect(0, 0, pageW, 28, 'F');
+          doc.setFillColor(79, 70, 229);
+          doc.rect(0, 28, pageW, 2, 'F');
+
+          doc.setTextColor(255, 255, 255);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(16);
+          doc.text((config.driveTitle || 'HepB Shield Drive') + ' — Vaccinated Students Official Register', 12, 12);
+
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(9.5);
+          doc.setTextColor(204, 251, 241);
+          doc.text('Dose: ' + doseLabel + '   |   Total Vaccinated: ' + list.length + '   |   Organizer: ' + (config.payeeName || 'Sumukh Y Gora') + ' (' + (config.upiId || '6361936854@ybl') + ')', 12, 20);
+          doc.text('Generated: ' + nowStr + '   |   Page ' + pageNum, pageW - 12, 20, { align: 'right' });
+
+          // Table Column Headers
+          doc.setFillColor(241, 245, 249);
+          doc.rect(10, 34, pageW - 20, 8, 'F');
+          doc.setDrawColor(203, 213, 225);
+          doc.line(10, 42, pageW - 10, 42);
+          doc.setTextColor(30, 41, 59);
+          doc.setFont('helvetica', 'bold');
+          doc.setFontSize(8);
+          doc.text('#', 12, 39.2);
+          doc.text('Student Name', 20, 39.2);
+          doc.text('Roll', 64, 39.2);
+          doc.text('Univ Reg No', 78, 39.2);
+          doc.text('WhatsApp', 110, 39.2);
+          doc.text('Dose', 138, 39.2);
+          doc.text('Amt / UTR', 173, 39.2);
+          doc.text('Vaccine Batch', 213, 39.2);
+          doc.text('Vaccinated At', 246, 39.2);
+        }
+
+        let pageNum = 1;
+        drawHeader(pageNum);
+        let y = 47;
+
+        list.forEach(function (r, idx) {
+          if (y > pageH - 22) {
+            doc.addPage();
+            pageNum += 1;
+            drawHeader(pageNum);
+            y = 47;
+          }
+          if (idx % 2 === 1) {
+            doc.setFillColor(248, 250, 252);
+            doc.rect(10, y - 4.5, pageW - 20, 7.5, 'F');
+          }
+          doc.setFont('helvetica', 'normal');
+          doc.setFontSize(7.8);
+          doc.setTextColor(15, 23, 42);
+
+          doc.text(String(idx + 1), 12, y);
+          doc.setFont('helvetica', 'bold');
+          doc.text(String(r.name || '').slice(0, 24), 20, y);
+          doc.setFont('helvetica', 'normal');
+          doc.text(String(r.rollNo || '').slice(0, 8), 64, y);
+          doc.text(String(r.univRegNo || '').slice(0, 16), 78, y);
+          doc.text('+91 ' + String(r.whatsapp || '').slice(0, 10), 110, y);
+          doc.text(String(r.dose || '').slice(0, 19), 138, y);
+          doc.text('Rs.' + (r.amount || 0) + ' / ' + String(r.txnId || '').slice(0, 14), 173, y);
+          doc.text(String(r.vaccineBatch || 'Logged').slice(0, 16), 213, y);
+          doc.text(String(r.vaccinatedAt || '').slice(0, 20), 246, y);
+
+          y += 7.5;
+        });
+
+        // Summary Footer on Last Page
+        const footY = Math.min(pageH - 12, y + 6);
+        doc.setDrawColor(20, 184, 166);
+        doc.line(10, footY - 4, pageW - 10, footY - 4);
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8.5);
+        doc.setTextColor(15, 118, 110);
+        doc.text('Total Students Vaccinated (' + doseLabel + '): ' + list.length, 12, footY);
+        doc.setTextColor(71, 85, 105);
+        doc.text('Verified Organizer Signature: ____________________________', pageW - 12, footY, { align: 'right' });
+
+        const slug = doseKey.replace(/[^a-zA-Z0-9]+/g, '_');
+        doc.save('HepB_Vaccinated_Students_' + slug + '.pdf');
+        showToast('Downloaded Vaccinated Students PDF (' + list.length + ' students)!', 'success');
+      }
+
+      document.getElementById('scannerDosePdfBtn').addEventListener('click', function () {
+        generateDoseVaccinatedPdf(document.getElementById('scannerDosePdfSelect').value);
+      });
+      document.getElementById('exportDosePdfBtn').addEventListener('click', function () {
+        generateDoseVaccinatedPdf(document.getElementById('exportDosePdfSelect').value);
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', function () {
+        if (!records.length) { showToast('No registrations to export.', 'info'); return; }
+        const header = ['Receipt ID', 'Vaccine Pass ID', 'Timestamp', 'Name', 'Roll No', 'Univ Reg No', 'WhatsApp', 'Dose', 'Amount', 'Payment Mode', 'Transaction ID', 'Payment Status', 'Vaccinated', 'Vaccinated At', 'Vaccine Batch', 'Notes'];
+        const lines = [header.join(',')];
+        records.forEach(function (r) {
+          const vals = [r.receiptId, r.vaccinePassId || '', r.timestamp, r.name, r.rollNo, r.univRegNo, '+91' + r.whatsapp, r.dose, r.amount, r.paymentMode, r.txnId, r.status || 'Pending', r.vaccinated ? 'YES' : 'NO', r.vaccinatedAt || '', r.vaccineBatch || '', r.vaccinatedNotes || ''];
+          lines.push(vals.map(function (v) { return '"' + String(v || '').replace(/"/g, '""') + '"'; }).join(','));
+        });
+        downloadFile(lines.join('\n'), 'HepB_Registrations.csv', 'text/csv;charset=utf-8;');
+        showToast('Exported CSV spreadsheet!', 'success');
+      });
+
+      document.getElementById('exportVcfBtn').addEventListener('click', function () {
+        if (!records.length) { showToast('No contacts to export.', 'info'); return; }
+        const vcards = records.map(function (r) {
+          return 'BEGIN:VCARD\nVERSION:3.0\nFN:HepB - ' + r.name + ' (Roll ' + r.rollNo + ')\nTEL;TYPE=CELL:+91' + String(r.whatsapp || '').replace(/\D/g, '') + '\nNOTE:Univ Reg ' + r.univRegNo + ' | ' + r.dose + '\nEND:VCARD';
+        }).join('\n');
+        downloadFile(vcards, 'HepB_WhatsApp_Contacts.vcf', 'text/vcard;charset=utf-8;');
+        showToast('Exported WhatsApp .VCF contacts!', 'success');
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', function () {
+        const payload = JSON.stringify({ config: config, records: records }, null, 2);
+        downloadFile(payload, 'HepB_Drive_Backup.json', 'application/json');
+        showToast('Downloaded JSON backup!', 'success');
+      });
+
+      document.getElementById('importJsonBtn').addEventListener('click', function () {
+        document.getElementById('importJsonFile').click();
+      });
+
+      document.getElementById('importJsonFile').addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (Array.isArray(parsed.records)) {
+              records = parsed.records;
+              saveStorage('hepb_records_v1', records);
+            }
+            if (parsed.config) {
+              config = Object.assign({}, DEFAULT_CONFIG, parsed.config);
+              saveStorage('hepb_config_v3', config);
+            }
+            refreshAll();
+            showToast('Backup imported successfully!', 'success');
+          } catch (err) {
+            showToast('Invalid JSON backup file.', 'error');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('vaxFilter').addEventListener('change', renderTable);
+
+      // ---------- VACCINE QR SCANNER & CHECK-IN ----------
+      let html5QrInstance = null;
+      let isCameraRunning = false;
+      let activeScannedIdx = -1;
+      let modalQrRecord = null;
+      let lastUsedBatch = loadStorage('hepb_last_batch_v1', { batch: 'HEPB-2026-B4' }).batch || '';
+
+      function ensurePassId(r) {
+        if (!r.vaccinePassId) {
+          const cleanRoll = (r.rollNo || '00').replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 8);
+          const suffix = (r.receiptId || '').replace(/\D/g, '').slice(-6) || Date.now().toString().slice(-6);
+          r.vaccinePassId = 'VAX-' + cleanRoll + '-' + suffix;
+        }
+        return r.vaccinePassId;
+      }
+
+      function buildStudentQrPayload(r) {
+        return JSON.stringify({
+          v: 1,
+          pid: ensurePassId(r),
+          id: r.receiptId || '',
+          n: r.name || '',
+          r: r.rollNo || '',
+          u: r.univRegNo || '',
+          w: r.whatsapp || '',
+          d: r.dose || 'Dose 1 (Initial)',
+          a: r.amount || 77,
+          t: r.txnId || ''
+        });
+      }
+
+      function openStudentQrModal(rec) {
+        modalQrRecord = rec;
+        const passId = ensurePassId(rec);
+        document.getElementById('studentQrModalTitle').textContent = rec.name + ' (Roll ' + rec.rollNo + ')';
+        document.getElementById('studentQrModalCode').textContent = passId;
+        const box = document.getElementById('studentQrModalBox');
+        box.innerHTML = '';
+        if (typeof window.QRCode === 'function') {
+          try {
+            new window.QRCode(box, { text: buildStudentQrPayload(rec), width: 176, height: 176, colorDark: '#0f766e', colorLight: '#ffffff', correctLevel: window.QRCode.CorrectLevel.M });
+          } catch (e) {}
+        }
+        document.getElementById('studentQrModal').classList.remove('hidden');
+      }
+
+      document.getElementById('closeStudentQrModalBtn').addEventListener('click', function () {
+        document.getElementById('studentQrModal').classList.add('hidden');
+      });
+
+      document.getElementById('testScanThisQrBtn').addEventListener('click', function () {
+        document.getElementById('studentQrModal').classList.add('hidden');
+        switchToScannerTab();
+        if (modalQrRecord) handleScannedPayload(buildStudentQrPayload(modalQrRecord));
+      });
+
+      function switchToScannerTab() {
+        const btn = document.querySelector('.admin-tab-btn[data-admintab="scanner"]');
+        if (btn) btn.click();
+      }
+
+      document.getElementById('quickScanBtn').addEventListener('click', switchToScannerTab);
+
+      function handleScannedPayload(rawText) {
+        const text = String(rawText || '').trim();
+        if (!text) return;
+
+        let parsed = null;
+        if (text.startsWith('{')) {
+          try { parsed = JSON.parse(text); } catch (e) { parsed = null; }
+        }
+
+        let foundIdx = -1;
+        if (parsed && (parsed.pid || parsed.id || parsed.r)) {
+          foundIdx = records.findIndex(function (r) {
+            return (parsed.pid && r.vaccinePassId === parsed.pid)
+              || (parsed.id && r.receiptId === parsed.id)
+              || (parsed.r && r.rollNo && r.rollNo.toLowerCase() === String(parsed.r).toLowerCase() && parsed.u && r.univRegNo && r.univRegNo.toLowerCase() === String(parsed.u).toLowerCase());
+          });
+          // Cross-device support: if student registered on their own phone and isn't in localStorage yet, auto-import from QR!
+          if (foundIdx === -1 && parsed.n) {
+            const imported = {
+              receiptId: parsed.id || ('RCPT-' + Date.now().toString().slice(-6)),
+              vaccinePassId: parsed.pid || ('VAX-' + String(parsed.r || '00').toUpperCase() + '-' + Date.now().toString().slice(-6)),
+              orderId: 'QR-IMPORT',
+              timestamp: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+              driveTitle: config.driveTitle,
+              name: parsed.n,
+              rollNo: parsed.r || '',
+              univRegNo: parsed.u || '',
+              whatsapp: parsed.w || '',
+              dose: parsed.d || 'Dose 1 (Initial)',
+              amount: Number(parsed.a) || config.feePerDose || 77,
+              paymentMode: 'QR Check-In Import',
+              txnId: parsed.t || 'Verified via QR',
+              status: 'Verified',
+              vaccinated: false,
+              vaccinatedAt: '',
+              vaccineBatch: '',
+              vaccinatedNotes: '',
+              screenshotDataUrl: ''
+            };
+            records.unshift(imported);
+            saveStorage('hepb_records_v1', records);
+            foundIdx = 0;
+            renderKpis();
+            renderTable();
+            showToast('Imported student from Vaccine Pass QR!', 'info');
+          }
+        } else {
+          // Manual text lookup by Pass ID, Receipt ID, Roll No, or Univ Reg
+          const q = text.toLowerCase();
+          foundIdx = records.findIndex(function (r) {
+            return (r.vaccinePassId && r.vaccinePassId.toLowerCase() === q)
+              || (r.receiptId && r.receiptId.toLowerCase() === q)
+              || (r.rollNo && r.rollNo.toLowerCase() === q)
+              || (r.univRegNo && r.univRegNo.toLowerCase() === q);
+          });
+        }
+
+        if (foundIdx === -1) {
+          showToast('No student matched "' + text.slice(0, 28) + '".', 'error');
+          return;
+        }
+
+        activeScannedIdx = foundIdx;
+        showScannedStudent(records[foundIdx]);
+      }
+
+      function showScannedStudent(r) {
+        const passId = ensurePassId(r);
+        document.getElementById('scanResultEmpty').classList.add('hidden');
+        document.getElementById('scanResultCard').classList.remove('hidden');
+        document.getElementById('scannedPassBadge').textContent = passId;
+        document.getElementById('scannedName').textContent = r.name;
+        document.getElementById('scannedSub').textContent = 'Roll ' + r.rollNo + ' • ' + r.univRegNo + ' • +91 ' + r.whatsapp;
+        document.getElementById('scannedDoseFee').textContent = r.dose + ' (₹' + r.amount + ')';
+        document.getElementById('scannedPaymentUtr').textContent = (r.status || 'Pending') + ' • ' + (r.txnId || '—');
+
+        const pill = document.getElementById('scannedVaxStatusPill');
+        const warn = document.getElementById('alreadyVaxBanner');
+        const btn = document.getElementById('confirmVaccinateBtn');
+
+        if (r.vaccinated) {
+          pill.className = 'px-3 py-1 rounded-full text-xs font-extrabold border bg-indigo-50 text-indigo-700 border-indigo-200';
+          pill.textContent = 'Vaccinated ✓';
+          warn.classList.remove('hidden');
+          document.getElementById('alreadyVaxTime').textContent = 'Recorded on ' + (r.vaccinatedAt || 'earlier') + (r.vaccineBatch ? ' • Batch: ' + r.vaccineBatch : '');
+          btn.querySelector('span').textContent = 'Update Vaccination Record';
+        } else {
+          pill.className = 'px-3 py-1 rounded-full text-xs font-extrabold border bg-amber-50 text-amber-700 border-amber-200';
+          pill.textContent = 'Pending Shot';
+          warn.classList.add('hidden');
+          btn.querySelector('span').textContent = 'Confirm & Record Vaccine Taken';
+        }
+
+        document.getElementById('vaxBatchInput').value = r.vaccineBatch || lastUsedBatch;
+        document.getElementById('vaxNotesInput').value = r.vaccinatedNotes || '';
+      }
+
+      document.getElementById('confirmVaccinateBtn').addEventListener('click', function () {
+        if (activeScannedIdx < 0 || !records[activeScannedIdx]) return;
+        const r = records[activeScannedIdx];
+        const batch = document.getElementById('vaxBatchInput').value.trim();
+        const notes = document.getElementById('vaxNotesInput').value.trim();
+        if (batch) {
+          lastUsedBatch = batch;
+          saveStorage('hepb_last_batch_v1', { batch: batch });
+        }
+        r.vaccinated = true;
+        r.vaccinatedAt = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+        r.vaccineBatch = batch || 'Standard Lot';
+        r.vaccinatedNotes = notes;
+        if (!r.status || r.status === 'Pending') r.status = 'Verified';
+
+        saveStorage('hepb_records_v1', records);
+        showScannedStudent(r);
+        renderKpis();
+        renderTable();
+        renderRecentVaxList();
+        showToast('Recorded: ' + r.name + ' has taken the Hepatitis B vaccine!', 'success');
+      });
+
+      document.getElementById('clearScanBtn').addEventListener('click', function () {
+        activeScannedIdx = -1;
+        document.getElementById('scanResultCard').classList.add('hidden');
+        document.getElementById('scanResultEmpty').classList.remove('hidden');
+        document.getElementById('manualLookupInput').value = '';
+      });
+
+      document.getElementById('manualLookupBtn').addEventListener('click', function () {
+        handleScannedPayload(document.getElementById('manualLookupInput').value);
+      });
+      document.getElementById('manualLookupInput').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleScannedPayload(e.target.value);
+        }
+      });
+
+      function startCameraScanner() {
+        if (typeof window.Html5Qrcode !== 'function') {
+          showToast('QR Scanner library loading — use Scan QR Image or Manual Lookup.', 'info');
+          return;
+        }
+        if (isCameraRunning) return;
+        document.getElementById('cameraIdleOverlay').classList.add('hidden');
+        html5QrInstance = new window.Html5Qrcode('qrReaderBox');
+        html5QrInstance.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 200, height: 200 } },
+          function (decodedText) {
+            handleScannedPayload(decodedText);
+          },
+          function () {}
+        ).then(function () {
+          isCameraRunning = true;
+          document.getElementById('startCameraBtn').classList.add('hidden');
+          document.getElementById('stopCameraBtn').classList.remove('hidden');
+          document.getElementById('scannerLiveBadge').classList.remove('hidden');
+        }).catch(function () {
+          document.getElementById('cameraIdleOverlay').classList.remove('hidden');
+          showToast('Camera unavailable here — use "Scan QR Image" or Manual Lookup.', 'info');
+        });
+      }
+
+      function stopCameraScanner() {
+        if (!html5QrInstance || !isCameraRunning) return;
+        html5QrInstance.stop().then(function () {
+          html5QrInstance.clear();
+          isCameraRunning = false;
+          document.getElementById('startCameraBtn').classList.remove('hidden');
+          document.getElementById('stopCameraBtn').classList.add('hidden');
+          document.getElementById('scannerLiveBadge').classList.add('hidden');
+          document.getElementById('cameraIdleOverlay').classList.remove('hidden');
+        }).catch(function () {
+          isCameraRunning = false;
+        });
+      }
+
+      document.getElementById('startCameraBtn').addEventListener('click', startCameraScanner);
+      document.getElementById('stopCameraBtn').addEventListener('click', stopCameraScanner);
+
+      document.getElementById('scanQrImageBtn').addEventListener('click', function () {
+        document.getElementById('scanQrFileInput').click();
+      });
+
+      document.getElementById('scanQrFileInput').addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        if (typeof window.Html5Qrcode !== 'function') {
+          showToast('QR Scanner library unavailable.', 'error');
+          return;
+        }
+        stopCameraScanner();
+        const fileScanner = new window.Html5Qrcode('qrReaderBox');
+        fileScanner.scanFile(file, false).then(function (decodedText) {
+          handleScannedPayload(decodedText);
+          try { fileScanner.clear(); } catch (err) {}
+        }).catch(function () {
+          showToast('Could not detect a valid QR code in that image.', 'error');
+        });
+        e.target.value = '';
+      });
+
+      function renderRecentVaxList() {
+        const list = document.getElementById('recentVaxList');
+        const badge = document.getElementById('recentVaxCount');
+        if (!list) return;
+        const vaxed = records.filter(function (r) { return Boolean(r.vaccinated); });
+        badge.textContent = vaxed.length + ' Recorded';
+        list.innerHTML = '';
+        if (!vaxed.length) {
+          list.innerHTML = '<div class="col-span-full text-center py-6 text-xs text-slate-400">No vaccinations recorded yet. Scan a student QR above to log the first shot!</div>';
+          return;
+        }
+        vaxed.slice(0, 9).forEach(function (r) {
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl border border-indigo-100 bg-indigo-50/40 p-3.5 flex items-start justify-between gap-2';
+          card.innerHTML =
+            '<div class="min-w-0">'
+              + '<div class="font-bold text-slate-900 text-xs truncate">' + escapeHtml(r.name) + ' <span class="text-indigo-700">(Roll ' + escapeHtml(r.rollNo) + ')</span></div>'
+              + '<div class="text-[11px] text-slate-600 mt-0.5">' + escapeHtml(r.dose) + ' • ' + escapeHtml(r.vaccineBatch || 'Logged') + '</div>'
+              + '<div class="text-[10px] text-slate-500 mt-0.5">' + escapeHtml(r.vaccinatedAt || '') + '</div>'
+            + '</div>'
+            + '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold shrink-0">Done ✓</span>';
+          list.appendChild(card);
+        });
+      }
+
+      function refreshAll() {
+        config = loadStorage('hepb_config_v3', DEFAULT_CONFIG);
+        records = loadStorage('hepb_records_v1', []);
+        syncSettingsForm();
+        renderKpis();
+        renderTable();
+        renderRecentVaxList();
+      }
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
