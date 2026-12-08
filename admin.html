@@ -9,6 +9,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <style>
     html {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -93,6 +95,10 @@
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
+          <span id="adminCloudBadge" class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-bold">
+            <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span>Local Mode</span>
+          </span>
           <button id="quickScanBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-sm transition">
             <i data-lucide="scan-line" class="w-4 h-4"></i>
             <span>Scan Vaccine QR</span>
@@ -187,9 +193,11 @@
               <option value="Flagged">Flagged</option>
             </select>
             <select id="vaxFilter" class="px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 focus:outline-none focus:border-teal-500">
-              <option value="ALL">All Vaccine Status</option>
-              <option value="VACCINATED">Vaccinated ✓</option>
-              <option value="NOT_VACCINATED">Not Taken Yet</option>
+              <option value="ALL">All Dose Status</option>
+              <option value="D0_TAKEN">Dose 0 Taken ✓</option>
+              <option value="D1_TAKEN">Dose 1 Taken ✓</option>
+              <option value="D6_TAKEN">Dose 6 Taken ✓</option>
+              <option value="NONE_TAKEN">No Doses Taken Yet</option>
             </select>
             <button id="refreshDataBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-teal-50 text-slate-700 hover:text-teal-800 text-xs font-bold transition">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
@@ -321,6 +329,28 @@
                 </div>
               </div>
 
+              <!-- Individual Dose Status & Selector (Dose 0, Dose 1, Dose 6) -->
+              <div class="space-y-2">
+                <div class="text-[11px] font-bold uppercase text-slate-600">Select Dose Being Administered</div>
+                <div class="grid grid-cols-3 gap-2">
+                  <button type="button" data-dosesel="dose0" class="admin-dose-btn p-2.5 rounded-xl border-2 border-teal-600 bg-teal-50 text-left transition">
+                    <div class="text-xs font-extrabold text-slate-900">Dose 0</div>
+                    <div class="text-[10px] text-slate-500">Day 0</div>
+                    <div id="pillD0" class="mt-1 text-[10px] font-bold text-amber-700">Pending</div>
+                  </button>
+                  <button type="button" data-dosesel="dose1" class="admin-dose-btn p-2.5 rounded-xl border border-slate-200 bg-white hover:border-teal-300 text-left transition">
+                    <div class="text-xs font-extrabold text-slate-900">Dose 1</div>
+                    <div class="text-[10px] text-slate-500">1 Month</div>
+                    <div id="pillD1" class="mt-1 text-[10px] font-bold text-amber-700">Pending</div>
+                  </button>
+                  <button type="button" data-dosesel="dose6" class="admin-dose-btn p-2.5 rounded-xl border border-slate-200 bg-white hover:border-teal-300 text-left transition">
+                    <div class="text-xs font-extrabold text-slate-900">Dose 6</div>
+                    <div class="text-[10px] text-slate-500">6 Months</div>
+                    <div id="pillD6" class="mt-1 text-[10px] font-bold text-amber-700">Pending</div>
+                  </button>
+                </div>
+              </div>
+
               <!-- Vaccination Desk Input Fields -->
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -356,11 +386,10 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <select id="scannerDosePdfSelect" class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/50 text-xs font-bold text-indigo-900 focus:outline-none focus:border-indigo-500">
-                <option value="ALL">All Doses (Vaccinated)</option>
-                <option value="Dose 1 (Initial)">Dose 1 (Initial)</option>
-                <option value="Dose 2 (1 Month)">Dose 2 (1 Month)</option>
-                <option value="Dose 3 (6 Months)">Dose 3 (6 Months)</option>
-                <option value="Full 3-Dose Schedule">Full 3-Dose Schedule</option>
+                <option value="dose0">Dose 0 (Day 0)</option>
+                <option value="dose1">Dose 1 (1 Month)</option>
+                <option value="dose6">Dose 6 (6 Months)</option>
+                <option value="ALL">All Doses Summary</option>
               </select>
               <button id="scannerDosePdfBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold shadow-sm transition">
                 <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
@@ -416,6 +445,52 @@
           </form>
         </div>
 
+        <!-- Firebase Real-Time Live Tracking Setup Card -->
+        <div class="lg:col-span-12 bg-white rounded-3xl border-2 border-sky-200 p-6 sm:p-8 shadow-lg shadow-sky-900/5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-[10px] font-extrabold uppercase tracking-wider">Real-Time Cloud Database</span>
+              <h3 class="mt-1 text-base sm:text-lg font-extrabold text-slate-900">Firebase Live Tracking Setup</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Paste your Firebase Web App config below (or in both HTML files before uploading to GitHub) for instant real-time sync across all student &amp; volunteer phones.</p>
+            </div>
+            <span id="fbSetupStatusBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600 border border-slate-200 self-start">Not Connected (Local Mode)</span>
+          </div>
+          <form id="firebaseConfigForm" class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div>
+              <label for="fbApiKey" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">apiKey</label>
+              <input id="fbApiKey" type="text" placeholder="AIzaSy..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label for="fbAuthDomain" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">authDomain</label>
+              <input id="fbAuthDomain" type="text" placeholder="your-app.firebaseapp.com" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label for="fbProjectId" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">projectId</label>
+              <input id="fbProjectId" type="text" placeholder="your-app-id" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label for="fbStorageBucket" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">storageBucket</label>
+              <input id="fbStorageBucket" type="text" placeholder="your-app.firebasestorage.app" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label for="fbMessagingSenderId" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">messagingSenderId</label>
+              <input id="fbMessagingSenderId" type="text" placeholder="1234567890" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:border-sky-500" />
+            </div>
+            <div>
+              <label for="fbAppId" class="block text-[11px] font-bold uppercase text-slate-600 mb-1">appId</label>
+              <input id="fbAppId" type="text" placeholder="1:12345:web:abcde" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono focus:outline-none focus:border-sky-500" />
+            </div>
+            <div class="sm:col-span-2 lg:col-span-3 pt-2 flex flex-wrap items-center gap-2.5">
+              <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold shadow-sm transition">
+                <i data-lucide="cloud" class="w-4 h-4"></i> Save &amp; Connect Firebase Live Sync
+              </button>
+              <button id="pushLocalToCloudBtn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold transition">
+                <i data-lucide="upload-cloud" class="w-4 h-4"></i> Push Local Records to Cloud
+              </button>
+            </div>
+          </form>
+        </div>
+
         <!-- Live UPI QR Preview Card -->
         <div class="lg:col-span-5 bg-white rounded-3xl border border-teal-200 p-6 sm:p-8 shadow-lg shadow-teal-900/5 flex flex-col items-center justify-center text-center space-y-4">
           <span class="px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-extrabold">Live Student Checkout QR Preview</span>
@@ -446,11 +521,10 @@
           </div>
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
             <select id="exportDosePdfSelect" class="px-3.5 py-3 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:border-indigo-500">
-              <option value="ALL">All Doses (All Vaccinated)</option>
-              <option value="Dose 1 (Initial)">Dose 1 (Initial)</option>
-              <option value="Dose 2 (1 Month)">Dose 2 (1 Month)</option>
-              <option value="Dose 3 (6 Months)">Dose 3 (6 Months)</option>
-              <option value="Full 3-Dose Schedule">Full 3-Dose Schedule</option>
+              <option value="dose0">Dose 0 (Day 0)</option>
+              <option value="dose1">Dose 1 (1 Month)</option>
+              <option value="dose6">Dose 6 (6 Months)</option>
+              <option value="ALL">All Doses Summary</option>
             </select>
             <button id="exportDosePdfBtn" type="button" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-teal-600 hover:from-indigo-500 hover:to-teal-500 text-white text-xs sm:text-sm font-extrabold shadow-md transition">
               <i data-lucide="file-down" class="w-4 h-4"></i>
@@ -593,8 +667,114 @@
         try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
       }
 
+      // Paste your Firebase Web App config values here before uploading to GitHub Pages
+      const DEFAULT_FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyAjhACEc-CrgpM9eORTe4OXErPWXjwacjs',
+        authDomain: 'hepatatis-b-vaccination.firebaseapp.com',
+        projectId: 'hepatatis-b-vaccination',
+        storageBucket: 'hepatatis-b-vaccination.firebasestorage.app',
+        messagingSenderId: '565848021562',
+        appId: '1:565848021562:web:2a492f76a793c276b07303',
+        measurementId: 'G-DP6P11GTJH'
+      };
+
       let config = loadStorage('hepb_config_v3', DEFAULT_CONFIG);
       let records = loadStorage('hepb_records_v1', []);
+      let db = null;
+      let cloudConnected = false;
+      let unsubscribeCloud = null;
+
+      function getFirebaseConfig() {
+        const stored = loadStorage('hepb_firebase_cfg_v1', null);
+        if (stored && stored.apiKey && stored.projectId) return stored;
+        return DEFAULT_FIREBASE_CONFIG;
+      }
+
+      function updateCloudBadges(connected) {
+        const b1 = document.getElementById('adminCloudBadge');
+        const b2 = document.getElementById('fbSetupStatusBadge');
+        if (b1) {
+          if (connected) {
+            b1.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold';
+            b1.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Live Tracking On</span>';
+          } else {
+            b1.className = 'hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-bold';
+            b1.innerHTML = '<span class="w-2 h-2 rounded-full bg-slate-400"></span><span>Local Mode</span>';
+          }
+        }
+        if (b2) {
+          if (connected) {
+            b2.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start';
+            b2.textContent = 'Connected • Real-Time Live Sync';
+          } else {
+            b2.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-slate-100 text-slate-600 border border-slate-200 self-start';
+            b2.textContent = 'Not Connected (Local Mode)';
+          }
+        }
+      }
+
+      function syncRecordToCloud(rec) {
+        if (!cloudConnected || !db || !rec || !rec.receiptId) return;
+        const payload = Object.assign({}, rec, {
+          normTxnId: String(rec.txnId || '').toLowerCase().replace(/[^a-z0-9]/g, ''),
+          updatedAtMs: Date.now()
+        });
+        db.collection('hepb_registrations').doc(rec.receiptId).set(payload, { merge: true }).catch(function () {});
+      }
+
+      function deleteRecordFromCloud(receiptId) {
+        if (!cloudConnected || !db || !receiptId) return;
+        db.collection('hepb_registrations').doc(receiptId).delete().catch(function () {});
+      }
+
+      function syncConfigToCloud(cfg) {
+        if (!cloudConnected || !db || !cfg) return;
+        const publicCfg = {
+          driveTitle: cfg.driveTitle,
+          payeeName: cfg.payeeName,
+          upiId: cfg.upiId,
+          bankLabel: cfg.bankLabel || 'State Bank of India - 2078',
+          accountLast4: cfg.accountLast4 || '2078',
+          feePerDose: cfg.feePerDose,
+          orgWhatsapp: cfg.orgWhatsapp
+        };
+        db.collection('hepb_config').doc('drive').set(publicCfg, { merge: true }).catch(function () {});
+      }
+
+      function initFirebaseAdmin() {
+        const fbCfg = getFirebaseConfig();
+        if (!fbCfg || !fbCfg.apiKey || !fbCfg.projectId || typeof window.firebase === 'undefined') {
+          cloudConnected = false;
+          updateCloudBadges(false);
+          return;
+        }
+        try {
+          if (!window.firebase.apps.length) {
+            window.firebase.initializeApp(fbCfg);
+          }
+          db = window.firebase.firestore();
+          cloudConnected = true;
+          updateCloudBadges(true);
+
+          if (unsubscribeCloud) unsubscribeCloud();
+          unsubscribeCloud = db.collection('hepb_registrations').orderBy('createdAtMs', 'desc').onSnapshot(function (snapshot) {
+            const cloudList = [];
+            snapshot.forEach(function (doc) {
+              cloudList.push(doc.data());
+            });
+            records = cloudList;
+            saveStorage('hepb_records_v1', records);
+            renderKpis();
+            renderTable();
+            renderRecentVaxList();
+          }, function () {
+            showToast('Firestore listener permission error — check Firestore rules.', 'error');
+          });
+        } catch (err) {
+          cloudConnected = false;
+          updateCloudBadges(false);
+        }
+      }
 
       function showToast(message, type) {
         const container = document.getElementById('toastContainer');
@@ -664,11 +844,25 @@
       });
 
       // KPIs & Table
+      function getDosesMap(r) {
+        if (r && r.doses && r.doses.dose0) return r.doses;
+        return {
+          dose0: { taken: Boolean(r && r.vaccinated), at: (r && r.vaccinatedAt) || '', batch: (r && r.vaccineBatch) || '', notes: (r && r.vaccinatedNotes) || '' },
+          dose1: { taken: false, at: '', batch: '', notes: '' },
+          dose6: { taken: false, at: '', batch: '', notes: '' }
+        };
+      }
+
+      function hasAnyDoseTaken(r) {
+        const d = getDosesMap(r);
+        return Boolean(d.dose0.taken || d.dose1.taken || d.dose6.taken || (r && r.vaccinated));
+      }
+
       function renderKpis() {
         const total = records.length;
         const verified = records.filter(function (r) { return r.status === 'Verified'; }).length;
         const pending = records.filter(function (r) { return !r.status || r.status === 'Pending'; }).length;
-        const vaccinated = records.filter(function (r) { return Boolean(r.vaccinated); }).length;
+        const vaccinated = records.filter(function (r) { return hasAnyDoseTaken(r); }).length;
         const pct = total > 0 ? Math.round((vaccinated / total) * 100) : 0;
         const totalAmt = records.reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0);
         const verifiedAmt = records.filter(function (r) { return r.status === 'Verified'; }).reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0);
@@ -692,10 +886,13 @@
         const filtered = records.filter(function (r) {
           const rStatus = r.status || 'Pending';
           if (st !== 'ALL' && rStatus !== st) return false;
-          if (vf === 'VACCINATED' && !r.vaccinated) return false;
-          if (vf === 'NOT_VACCINATED' && r.vaccinated) return false;
+          const dm = getDosesMap(r);
+          if (vf === 'D0_TAKEN' && !dm.dose0.taken) return false;
+          if (vf === 'D1_TAKEN' && !dm.dose1.taken) return false;
+          if (vf === 'D6_TAKEN' && !dm.dose6.taken) return false;
+          if (vf === 'NONE_TAKEN' && hasAnyDoseTaken(r)) return false;
           if (!q) return true;
-          const hay = [r.name, r.rollNo, r.univRegNo, r.whatsapp, r.txnId, r.receiptId, r.vaccinePassId, r.dose].join(' ').toLowerCase();
+          const hay = [r.name, r.bankingName, r.rollNo, r.univRegNo, r.whatsapp, r.txnId, r.receiptId, r.vaccinePassId, r.dose].join(' ').toLowerCase();
           return hay.indexOf(q) !== -1;
         });
 
@@ -732,15 +929,22 @@
             + '</td>'
             + '<td class="py-3.5 px-4">'
               + '<div class="font-mono text-xs font-bold text-slate-800">' + escapeHtml(r.txnId) + '</div>'
-              + '<button type="button" data-proof-idx="' + origIdx + '" class="view-proof-btn mt-1 text-[11px] font-bold text-sky-600 hover:text-sky-800 underline">View Proof</button>'
+              + (r.bankingName ? '<div class="text-[11px] text-teal-700 font-semibold mt-0.5">UPI Name: ' + escapeHtml(r.bankingName) + '</div>' : '')
+              + '<button type="button" data-proof-idx="' + origIdx + '" class="view-proof-btn mt-0.5 text-[11px] font-bold text-sky-600 hover:text-sky-800 underline">View Proof</button>'
             + '</td>'
             + '<td class="py-3.5 px-4">'
               + '<span class="inline-flex px-2.5 py-1 rounded-full border text-[11px] font-extrabold ' + badgeClass + '">' + escapeHtml(status) + '</span>'
             + '</td>'
             + '<td class="py-3.5 px-4">'
-              + (r.vaccinated
-                  ? '<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border bg-indigo-50 text-indigo-700 border-indigo-200 text-[11px] font-extrabold">Taken ✓</span><div class="text-[10px] text-slate-500 mt-0.5">' + escapeHtml(r.vaccinatedAt || '') + '</div>'
-                  : '<span class="inline-flex px-2.5 py-1 rounded-full border bg-slate-50 text-slate-500 border-slate-200 text-[11px] font-bold">Not Taken</span>')
+              + (function () {
+                  const dm = getDosesMap(r);
+                  const pill = function (lbl, taken) {
+                    return '<span class="inline-flex px-1.5 py-0.5 rounded-md border text-[10px] font-extrabold '
+                      + (taken ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-50 text-slate-400 border-slate-200')
+                      + '">' + lbl + (taken ? ' ✓' : '') + '</span>';
+                  };
+                  return '<div class="flex flex-wrap gap-1">' + pill('D0', dm.dose0.taken) + pill('D1', dm.dose1.taken) + pill('D6', dm.dose6.taken) + '</div>';
+                })()
             + '</td>'
             + '<td class="py-3.5 px-4 text-right whitespace-nowrap space-x-1">'
               + '<button type="button" data-verify-idx="' + origIdx + '" class="verify-btn px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition">' + (status === 'Verified' ? 'Unverify' : 'Verify') + '</button>'
@@ -758,6 +962,7 @@
             if (!records[i]) return;
             records[i].status = records[i].status === 'Verified' ? 'Pending' : 'Verified';
             saveStorage('hepb_records_v1', records);
+            syncRecordToCloud(records[i]);
             renderKpis();
             renderTable();
             showToast(records[i].name + ' marked as ' + records[i].status + '.', 'success');
@@ -818,6 +1023,7 @@
             if (!records[i]) return;
             const removed = records.splice(i, 1)[0];
             saveStorage('hepb_records_v1', records);
+            deleteRecordFromCloud(removed.receiptId);
             renderKpis();
             renderTable();
             showToast('Removed ' + removed.name + '.', 'info');
@@ -877,8 +1083,10 @@
           status: 'Verified',
           screenshotDataUrl: ''
         };
+        rec.createdAtMs = Date.now();
         records.unshift(rec);
         saveStorage('hepb_records_v1', records);
+        syncRecordToCloud(rec);
         document.getElementById('addStudentForm').reset();
         closeAddModal();
         renderKpis();
@@ -895,8 +1103,45 @@
         document.getElementById('cfgFee').value = config.feePerDose || 77;
         document.getElementById('cfgOrgWhatsapp').value = config.orgWhatsapp || '';
         document.getElementById('cfgPin').value = config.adminPin || '2026';
+        const fbCfg = getFirebaseConfig();
+        document.getElementById('fbApiKey').value = fbCfg.apiKey || '';
+        document.getElementById('fbAuthDomain').value = fbCfg.authDomain || '';
+        document.getElementById('fbProjectId').value = fbCfg.projectId || '';
+        document.getElementById('fbStorageBucket').value = fbCfg.storageBucket || '';
+        document.getElementById('fbMessagingSenderId').value = fbCfg.messagingSenderId || '';
+        document.getElementById('fbAppId').value = fbCfg.appId || '';
         renderAdminQrPreview();
       }
+
+      document.getElementById('firebaseConfigForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const fbCfg = {
+          apiKey: document.getElementById('fbApiKey').value.trim(),
+          authDomain: document.getElementById('fbAuthDomain').value.trim(),
+          projectId: document.getElementById('fbProjectId').value.trim(),
+          storageBucket: document.getElementById('fbStorageBucket').value.trim(),
+          messagingSenderId: document.getElementById('fbMessagingSenderId').value.trim(),
+          appId: document.getElementById('fbAppId').value.trim()
+        };
+        if (!fbCfg.apiKey || !fbCfg.projectId) {
+          showToast('Please enter at least apiKey and projectId.', 'error');
+          return;
+        }
+        saveStorage('hepb_firebase_cfg_v1', fbCfg);
+        initFirebaseAdmin();
+        syncConfigToCloud(config);
+        showToast('Firebase Live Sync connected!', 'success');
+      });
+
+      document.getElementById('pushLocalToCloudBtn').addEventListener('click', function () {
+        if (!cloudConnected || !db) {
+          showToast('Connect Firebase first before pushing records.', 'info');
+          return;
+        }
+        records.forEach(function (r) { syncRecordToCloud(r); });
+        syncConfigToCloud(config);
+        showToast('Pushed ' + records.length + ' local records to Firebase!', 'success');
+      });
 
       function renderAdminQrPreview() {
         const box = document.getElementById('adminQrPreview');
@@ -927,6 +1172,7 @@
         config.orgWhatsapp = document.getElementById('cfgOrgWhatsapp').value.replace(/\D/g, '').slice(0, 10);
         config.adminPin = document.getElementById('cfgPin').value.trim() || '2026';
         saveStorage('hepb_config_v3', config);
+        syncConfigToCloud(config);
         syncSettingsForm();
         showToast('Saved! Student Portal QR & fee updated.', 'success');
       });
@@ -980,11 +1226,11 @@
       }
 
       function generateDoseVaccinatedPdf(selectedDose) {
-        const doseKey = selectedDose || 'ALL';
+        const doseKey = selectedDose || 'dose0';
         const list = records.filter(function (r) {
-          if (!r.vaccinated) return false;
-          if (doseKey === 'ALL') return true;
-          return r.dose === doseKey;
+          const dm = getDosesMap(r);
+          if (doseKey === 'ALL') return hasAnyDoseTaken(r);
+          return Boolean(dm[doseKey] && dm[doseKey].taken);
         });
 
         if (!list.length) {
@@ -1001,7 +1247,8 @@
         const pageW = doc.internal.pageSize.getWidth();
         const pageH = doc.internal.pageSize.getHeight();
         const nowStr = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
-        const doseLabel = doseKey === 'ALL' ? 'All Doses Combined' : doseKey;
+        const doseNames = { dose0: 'Dose 0 (Day 0)', dose1: 'Dose 1 (1 Month)', dose6: 'Dose 6 (6 Months)', ALL: 'All Doses Summary' };
+        const doseLabel = doseNames[doseKey] || doseKey;
 
         function drawHeader(pageNum) {
           doc.setFillColor(13, 148, 136);
@@ -1065,10 +1312,14 @@
           doc.text(String(r.rollNo || '').slice(0, 8), 64, y);
           doc.text(String(r.univRegNo || '').slice(0, 16), 78, y);
           doc.text('+91 ' + String(r.whatsapp || '').slice(0, 10), 110, y);
-          doc.text(String(r.dose || '').slice(0, 19), 138, y);
+          const dm = getDosesMap(r);
+          const dInfo = doseKey === 'ALL'
+            ? { batch: r.vaccineBatch || 'Logged', at: (dm.dose0.taken ? 'D0 ' : '') + (dm.dose1.taken ? 'D1 ' : '') + (dm.dose6.taken ? 'D6' : '') }
+            : (dm[doseKey] || {});
+          doc.text(doseLabel.slice(0, 19), 138, y);
           doc.text('Rs.' + (r.amount || 0) + ' / ' + String(r.txnId || '').slice(0, 14), 173, y);
-          doc.text(String(r.vaccineBatch || 'Logged').slice(0, 16), 213, y);
-          doc.text(String(r.vaccinatedAt || '').slice(0, 20), 246, y);
+          doc.text(String(dInfo.batch || 'Logged').slice(0, 16), 213, y);
+          doc.text(String(dInfo.at || '').slice(0, 20), 246, y);
 
           y += 7.5;
         });
@@ -1098,10 +1349,10 @@
 
       document.getElementById('exportCsvBtn').addEventListener('click', function () {
         if (!records.length) { showToast('No registrations to export.', 'info'); return; }
-        const header = ['Receipt ID', 'Vaccine Pass ID', 'Timestamp', 'Name', 'Roll No', 'Univ Reg No', 'WhatsApp', 'Dose', 'Amount', 'Payment Mode', 'Transaction ID', 'Payment Status', 'Vaccinated', 'Vaccinated At', 'Vaccine Batch', 'Notes'];
+        const header = ['Receipt ID', 'Vaccine Pass ID', 'Timestamp', 'Name', 'Banking / UPI Payer Name', 'Roll No', 'Univ Reg No', 'WhatsApp', 'Dose', 'Amount', 'Payment Mode', 'Transaction ID', 'Payment Status', 'Vaccinated', 'Vaccinated At', 'Vaccine Batch', 'Notes'];
         const lines = [header.join(',')];
         records.forEach(function (r) {
-          const vals = [r.receiptId, r.vaccinePassId || '', r.timestamp, r.name, r.rollNo, r.univRegNo, '+91' + r.whatsapp, r.dose, r.amount, r.paymentMode, r.txnId, r.status || 'Pending', r.vaccinated ? 'YES' : 'NO', r.vaccinatedAt || '', r.vaccineBatch || '', r.vaccinatedNotes || ''];
+          const vals = [r.receiptId, r.vaccinePassId || '', r.timestamp, r.name, r.bankingName || r.name, r.rollNo, r.univRegNo, '+91' + r.whatsapp, r.dose, r.amount, r.paymentMode, r.txnId, r.status || 'Pending', r.vaccinated ? 'YES' : 'NO', r.vaccinatedAt || '', r.vaccineBatch || '', r.vaccinatedNotes || ''];
           lines.push(vals.map(function (v) { return '"' + String(v || '').replace(/"/g, '""') + '"'; }).join(','));
         });
         downloadFile(lines.join('\n'), 'HepB_Registrations.csv', 'text/csv;charset=utf-8;');
@@ -1157,7 +1408,51 @@
       let html5QrInstance = null;
       let isCameraRunning = false;
       let activeScannedIdx = -1;
+      let activeSelectedDose = 'dose0';
       let modalQrRecord = null;
+
+      function selectAdminDose(doseKey) {
+        activeSelectedDose = doseKey || 'dose0';
+        document.querySelectorAll('.admin-dose-btn').forEach(function (btn) {
+          const isSel = btn.getAttribute('data-dosesel') === activeSelectedDose;
+          btn.className = isSel
+            ? 'admin-dose-btn p-2.5 rounded-xl border-2 border-teal-600 bg-teal-50 text-left transition'
+            : 'admin-dose-btn p-2.5 rounded-xl border border-slate-200 bg-white hover:border-teal-300 text-left transition';
+        });
+        if (activeScannedIdx >= 0 && records[activeScannedIdx]) {
+          updateSelectedDoseBanner(records[activeScannedIdx]);
+        }
+      }
+
+      document.querySelectorAll('.admin-dose-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          selectAdminDose(btn.getAttribute('data-dosesel'));
+        });
+      });
+
+      function updateSelectedDoseBanner(r) {
+        const dm = getDosesMap(r);
+        const info = dm[activeSelectedDose] || { taken: false };
+        const labelMap = { dose0: 'Dose 0 (Day 0)', dose1: 'Dose 1 (1 Month)', dose6: 'Dose 6 (6 Months)' };
+        const pill = document.getElementById('scannedVaxStatusPill');
+        const warn = document.getElementById('alreadyVaxBanner');
+        const btn = document.getElementById('confirmVaccinateBtn');
+
+        if (info.taken) {
+          pill.className = 'px-3 py-1 rounded-full text-xs font-extrabold border bg-indigo-50 text-indigo-700 border-indigo-200';
+          pill.textContent = labelMap[activeSelectedDose] + ' ✓';
+          warn.classList.remove('hidden');
+          document.getElementById('alreadyVaxTime').textContent = labelMap[activeSelectedDose] + ' recorded on ' + (info.at || 'earlier') + (info.batch ? ' • Batch: ' + info.batch : '');
+          btn.querySelector('span').textContent = 'Update ' + labelMap[activeSelectedDose];
+        } else {
+          pill.className = 'px-3 py-1 rounded-full text-xs font-extrabold border bg-amber-50 text-amber-700 border-amber-200';
+          pill.textContent = labelMap[activeSelectedDose] + ' Pending';
+          warn.classList.add('hidden');
+          btn.querySelector('span').textContent = 'Mark ' + labelMap[activeSelectedDose] + ' Taken';
+        }
+        document.getElementById('vaxBatchInput').value = info.batch || lastUsedBatch;
+        document.getElementById('vaxNotesInput').value = info.notes || '';
+      }
       let lastUsedBatch = loadStorage('hepb_last_batch_v1', { batch: 'HEPB-2026-B4' }).batch || '';
 
       function ensurePassId(r) {
@@ -1255,8 +1550,10 @@
               vaccinatedNotes: '',
               screenshotDataUrl: ''
             };
+            imported.createdAtMs = Date.now();
             records.unshift(imported);
             saveStorage('hepb_records_v1', records);
+            syncRecordToCloud(imported);
             foundIdx = 0;
             renderKpis();
             renderTable();
@@ -1292,25 +1589,22 @@
         document.getElementById('scannedDoseFee').textContent = r.dose + ' (₹' + r.amount + ')';
         document.getElementById('scannedPaymentUtr').textContent = (r.status || 'Pending') + ' • ' + (r.txnId || '—');
 
-        const pill = document.getElementById('scannedVaxStatusPill');
-        const warn = document.getElementById('alreadyVaxBanner');
-        const btn = document.getElementById('confirmVaccinateBtn');
-
-        if (r.vaccinated) {
-          pill.className = 'px-3 py-1 rounded-full text-xs font-extrabold border bg-indigo-50 text-indigo-700 border-indigo-200';
-          pill.textContent = 'Vaccinated ✓';
-          warn.classList.remove('hidden');
-          document.getElementById('alreadyVaxTime').textContent = 'Recorded on ' + (r.vaccinatedAt || 'earlier') + (r.vaccineBatch ? ' • Batch: ' + r.vaccineBatch : '');
-          btn.querySelector('span').textContent = 'Update Vaccination Record';
-        } else {
-          pill.className = 'px-3 py-1 rounded-full text-xs font-extrabold border bg-amber-50 text-amber-700 border-amber-200';
-          pill.textContent = 'Pending Shot';
-          warn.classList.add('hidden');
-          btn.querySelector('span').textContent = 'Confirm & Record Vaccine Taken';
-        }
-
-        document.getElementById('vaxBatchInput').value = r.vaccineBatch || lastUsedBatch;
-        document.getElementById('vaxNotesInput').value = r.vaccinatedNotes || '';
+        const dm = getDosesMap(r);
+        const setDosePill = function (id, dObj) {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (dObj && dObj.taken) {
+            el.className = 'mt-1 text-[10px] font-extrabold text-emerald-700';
+            el.textContent = 'Taken ✓';
+          } else {
+            el.className = 'mt-1 text-[10px] font-bold text-amber-700';
+            el.textContent = 'Pending';
+          }
+        };
+        setDosePill('pillD0', dm.dose0);
+        setDosePill('pillD1', dm.dose1);
+        setDosePill('pillD6', dm.dose6);
+        updateSelectedDoseBanner(r);
       }
 
       document.getElementById('confirmVaccinateBtn').addEventListener('click', function () {
@@ -1322,13 +1616,22 @@
           lastUsedBatch = batch;
           saveStorage('hepb_last_batch_v1', { batch: batch });
         }
+        const nowStr = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+        r.doses = getDosesMap(r);
+        r.doses[activeSelectedDose] = {
+          taken: true,
+          at: nowStr,
+          batch: batch || 'Standard Lot',
+          notes: notes
+        };
         r.vaccinated = true;
-        r.vaccinatedAt = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+        r.vaccinatedAt = nowStr;
         r.vaccineBatch = batch || 'Standard Lot';
         r.vaccinatedNotes = notes;
         if (!r.status || r.status === 'Pending') r.status = 'Verified';
 
         saveStorage('hepb_records_v1', records);
+        syncRecordToCloud(r);
         showScannedStudent(r);
         renderKpis();
         renderTable();
@@ -1446,6 +1749,7 @@
       function refreshAll() {
         config = loadStorage('hepb_config_v3', DEFAULT_CONFIG);
         records = loadStorage('hepb_records_v1', []);
+        initFirebaseAdmin();
         syncSettingsForm();
         renderKpis();
         renderTable();
