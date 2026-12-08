@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HepB Shield — Vaccination Desk QR Scanner</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <style>
+    html {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+    body {
+      background: #ffffff;
+      color: #1d1d1f;
+      overflow-x: hidden;
+    }
+    .apple-surface { background: #f5f5f7; }
+    .apple-card {
+      background: #ffffff;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.04);
+    }
+    .apple-glass {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.95); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .animate-pop-in { animation: popIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-teal-100 selection:text-teal-900">
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
+
+  <!-- Volunteer / Organizer PIN Lock -->
+  <div id="pinLockScreen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#f5f5f7]">
+    <div class="animate-pop-in w-full max-w-md apple-card rounded-[28px] p-8 text-center space-y-5">
+      <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center mx-auto shadow-md">
+        <i data-lucide="scan-line" class="w-8 h-8"></i>
+      </div>
+      <div>
+        <div class="text-xs font-bold uppercase tracking-wider text-teal-700">Vaccination Desk</div>
+        <h1 class="mt-1 text-2xl font-bold text-[#1d1d1f]">HepB Shield QR Scanner</h1>
+        <p class="text-xs sm:text-sm text-[#6e6e73] mt-1">Connected live to your Admin Portal. Scan student QR passes and mark Dose 0, Dose 1, or Dose 6.</p>
+      </div>
+      <form id="pinLoginForm" class="space-y-3 text-left">
+        <label for="pinInput" class="block text-xs font-semibold text-[#1d1d1f]">Desk PIN</label>
+        <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="Default PIN: 2026"
+          class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-[#f5f5f7] focus:bg-white text-center text-lg font-mono font-bold tracking-[0.35em] focus:outline-none focus:ring-2 focus:ring-teal-500/25 focus:border-teal-600" />
+        <p id="pinError" class="hidden text-xs font-semibold text-rose-600 text-center">Incorrect PIN. Try 2026.</p>
+        <button type="submit" class="w-full py-3.5 px-5 rounded-full bg-[#1d1d1f] hover:bg-black text-white font-semibold text-sm shadow-sm transition">
+          Open Desk Scanner
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Main Scanner Shell -->
+  <div id="scannerApp" class="hidden flex-1 flex flex-col">
+    <header class="sticky top-0 z-40 apple-glass border-b border-black/[0.06]">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="scan-line" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="font-bold text-sm text-[#1d1d1f] truncate">HepB Desk Scanner</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="cloudBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#f5f5f7] border border-black/[0.06] text-[#6e6e73] text-[11px] font-semibold">
+            <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+            <span>Local Mode</span>
+          </span>
+          <button id="lockBtn" type="button" class="px-3 py-1.5 rounded-full bg-[#f5f5f7] hover:bg-slate-200 text-[#1d1d1f] text-xs font-semibold transition">Lock</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+      <!-- Quick Live Dose Counters -->
+      <section class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="apple-card rounded-2xl p-4">
+          <div class="text-[11px] font-semibold text-[#6e6e73]">Registered</div>
+          <div id="statTotal" class="mt-1 text-2xl font-bold text-[#1d1d1f]">0</div>
+        </div>
+        <div class="apple-card rounded-2xl p-4">
+          <div class="text-[11px] font-semibold text-teal-700">Dose 0 (Day 0)</div>
+          <div id="statD0" class="mt-1 text-2xl font-bold text-teal-700">0</div>
+        </div>
+        <div class="apple-card rounded-2xl p-4">
+          <div class="text-[11px] font-semibold text-sky-700">Dose 1 (1 Mo)</div>
+          <div id="statD1" class="mt-1 text-2xl font-bold text-sky-700">0</div>
+        </div>
+        <div class="apple-card rounded-2xl p-4">
+          <div class="text-[11px] font-semibold text-indigo-700">Dose 6 (6 Mo)</div>
+          <div id="statD6" class="mt-1 text-2xl font-bold text-indigo-700">0</div>
+        </div>
+      </section>
+
+      <!-- Active Dose Selector Bar -->
+      <section class="apple-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-bold text-[#1d1d1f]">Active Desk Session Dose</div>
+          <div class="text-[11px] text-[#6e6e73]">Select which dose your desk is administering today so each scan marks the right shot.</div>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-full bg-[#f5f5f7] shrink-0">
+          <button type="button" data-deskdose="dose0" class="desk-dose-btn px-3.5 py-2 rounded-full text-xs font-semibold bg-[#1d1d1f] text-white transition">Dose 0</button>
+          <button type="button" data-deskdose="dose1" class="desk-dose-btn px-3.5 py-2 rounded-full text-xs font-semibold text-[#6e6e73] hover:text-[#1d1d1f] transition">Dose 1</button>
+          <button type="button" data-deskdose="dose6" class="desk-dose-btn px-3.5 py-2 rounded-full text-xs font-semibold text-[#6e6e73] hover:text-[#1d1d1f] transition">Dose 6</button>
+        </div>
+      </section>
+
+      <!-- Main Scanner + Student Check-In Grid -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Camera & Manual Lookup -->
+        <div class="lg:col-span-6 apple-card rounded-[28px] p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-[#1d1d1f]">Scan Student Vaccine Pass QR</h2>
+              <p class="text-xs text-[#6e6e73]">Point camera at student's phone or PDF receipt QR.</p>
+            </div>
+            <span id="liveCamPill" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> Camera On
+            </span>
+          </div>
+
+          <div class="relative rounded-2xl overflow-hidden bg-[#1d1d1f] min-h-[250px] flex items-center justify-center">
+            <div id="qrReaderBox" class="w-full"></div>
+            <div id="cameraIdleOverlay" class="p-6 text-center space-y-2.5">
+              <div class="w-12 h-12 rounded-2xl bg-white/10 text-white flex items-center justify-center mx-auto">
+                <i data-lucide="camera" class="w-6 h-6"></i>
+              </div>
+              <div class="text-sm font-semibold text-white">Camera Ready</div>
+              <p class="text-xs text-slate-300 max-w-xs mx-auto">Tap Start Camera to scan, or upload a QR image / search by Roll No below.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="startCamBtn" type="button" class="inline-flex items-center justify-center gap-2 py-3 px-4 rounded-full bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition">
+              <i data-lucide="camera" class="w-4 h-4"></i> Start Camera
+            </button>
+            <button id="stopCamBtn" type="button" class="hidden inline-flex items-center justify-center gap-2 py-3 px-4 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">
+              <i data-lucide="camera-off" class="w-4 h-4"></i> Stop Camera
+            </button>
+            <button id="scanFileBtn" type="button" class="inline-flex items-center justify-center gap-2 py-3 px-4 rounded-full bg-[#f5f5f7] hover:bg-slate-200 text-[#1d1d1f] text-xs font-semibold transition">
+              <i data-lucide="image" class="w-4 h-4"></i> Scan QR Image
+            </button>
+            <input id="scanFileInput" type="file" accept="image/*" class="hidden" />
+          </div>
+
+          <div class="pt-3 border-t border-black/[0.06] space-y-2">
+            <label for="manualInput" class="block text-[11px] font-semibold uppercase tracking-wide text-[#6e6e73]">Quick Lookup (Pass Code, Roll No, or Univ Reg)</label>
+            <div class="flex gap-2">
+              <input id="manualInput" type="text" placeholder="e.g., VAX-216-481021 or 216"
+                class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 bg-[#f5f5f7] focus:bg-white text-xs sm:text-sm font-mono focus:outline-none focus:border-teal-600" />
+              <button id="manualFindBtn" type="button" class="px-5 py-2.5 rounded-full bg-[#1d1d1f] hover:bg-black text-white text-xs font-semibold shrink-0 transition">Find</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Scanned Student & 3-Dose Marking Card -->
+        <div class="lg:col-span-6 apple-card rounded-[28px] p-6 flex flex-col justify-between gap-4">
+          <div id="emptyScanState" class="flex-1 flex flex-col items-center justify-center text-center py-12 space-y-3">
+            <div class="w-16 h-16 rounded-3xl apple-surface text-teal-600 flex items-center justify-center">
+              <i data-lucide="syringe" class="w-8 h-8"></i>
+            </div>
+            <h3 class="font-bold text-[#1d1d1f] text-base">Waiting for Student Scan</h3>
+            <p class="text-xs text-[#6e6e73] max-w-xs">Scan a student's QR code to view their payment status and mark Dose 0, Dose 1, or Dose 6 taken.</p>
+          </div>
+
+          <div id="resultScanCard" class="hidden space-y-4">
+            <div class="flex items-start justify-between gap-3 pb-3 border-b border-black/[0.06]">
+              <div>
+                <span id="resPassId" class="inline-block font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">VAX-000-000000</span>
+                <h3 id="resName" class="mt-1.5 text-xl font-bold text-[#1d1d1f]">—</h3>
+                <div id="resSub" class="text-xs text-[#6e6e73] mt-0.5">—</div>
+              </div>
+              <span id="resPayPill" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Verified</span>
+            </div>
+
+            <!-- 3-Dose Status Cards -->
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" data-carddose="dose0" class="student-dose-card p-3 rounded-2xl border text-left transition">
+                <div class="text-xs font-bold text-[#1d1d1f]">Dose 0</div>
+                <div class="text-[10px] text-[#6e6e73]">Day 0</div>
+                <div id="cardStatusD0" class="mt-1.5 text-[11px] font-bold">Pending</div>
+              </button>
+              <button type="button" data-carddose="dose1" class="student-dose-card p-3 rounded-2xl border text-left transition">
+                <div class="text-xs font-bold text-[#1d1d1f]">Dose 1</div>
+                <div class="text-[10px] text-[#6e6e73]">1 Month</div>
+                <div id="cardStatusD1" class="mt-1.5 text-[11px] font-bold">Pending</div>
+              </button>
+              <button type="button" data-carddose="dose6" class="student-dose-card p-3 rounded-2xl border text-left transition">
+                <div class="text-xs font-bold text-[#1d1d1f]">Dose 6</div>
+                <div class="text-[10px] text-[#6e6e73]">6 Months</div>
+                <div id="cardStatusD6" class="mt-1.5 text-[11px] font-bold">Pending</div>
+              </button>
+            </div>
+
+            <div id="alreadyTakenAlert" class="hidden rounded-2xl bg-indigo-50 border border-indigo-200 p-3 text-xs text-indigo-900">
+              <strong id="alreadyTakenTitle">Already Marked Taken</strong>
+              <span id="alreadyTakenSub" class="block text-indigo-700 mt-0.5"></span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="batchInput" class="block text-[11px] font-semibold text-[#6e6e73] mb-1">Vaccine Batch / Lot No.</label>
+                <input id="batchInput" type="text" placeholder="e.g., HEPB-2026-B4"
+                  class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#f5f5f7] focus:bg-white text-xs font-mono font-semibold focus:outline-none focus:border-teal-600" />
+              </div>
+              <div>
+                <label for="notesInput" class="block text-[11px] font-semibold text-[#6e6e73] mb-1">Desk Note (Optional)</label>
+                <input id="notesInput" type="text" placeholder="e.g., Left Deltoid • Desk 1"
+                  class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-[#f5f5f7] focus:bg-white text-xs focus:outline-none focus:border-teal-600" />
+              </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <button id="markDoseBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-full bg-[#1d1d1f] hover:bg-black text-white font-semibold text-sm shadow-sm transition">
+                <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+                <span id="markDoseBtnLabel">Mark Dose 0 Taken</span>
+              </button>
+              <button id="clearBtn" type="button" class="px-5 py-3.5 rounded-full bg-[#f5f5f7] hover:bg-slate-200 text-[#1d1d1f] text-xs font-semibold transition">Clear</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Synced Check-Ins Feed -->
+      <section class="apple-card rounded-[28px] p-6">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <h3 class="font-bold text-[#1d1d1f] text-sm sm:text-base">Recent Vaccinations (Synced with Admin Portal)</h3>
+          <span id="recentCount" class="text-xs font-semibold text-teal-800 bg-teal-50 px-3 py-1 rounded-full border border-teal-200">0 Logged</span>
+        </div>
+        <div id="recentFeed" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const DEFAULT_FIREBASE_CONFIG = {
+        apiKey: 'AIzaSyAjhACEc-CrgpM9eORTe4OXErPWXjwacjs',
+        authDomain: 'hepatatis-b-vaccination.firebaseapp.com',
+        projectId: 'hepatatis-b-vaccination',
+        storageBucket: 'hepatatis-b-vaccination.firebasestorage.app',
+        messagingSenderId: '565848021562',
+        appId: '1:565848021562:web:2a492f76a793c276b07303',
+        measurementId: 'G-DP6P11GTJH'
+      };
+
+      const DOSE_LABELS = {
+        dose0: 'Dose 0 (Day 0)',
+        dose1: 'Dose 1 (1 Month)',
+        dose6: 'Dose 6 (6 Months)'
+      };
+
+      function loadStorage(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (!raw) return Array.isArray(fallback) ? [...fallback] : { ...fallback };
+          return JSON.parse(raw);
+        } catch (e) {
+          return Array.isArray(fallback) ? [...fallback] : { ...fallback };
+        }
+      }
+
+      function saveStorage(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+      }
+
+      let config = loadStorage('hepb_config_v3', { adminPin: '2026', driveTitle: 'HepB Shield' });
+      let records = loadStorage('hepb_records_v1', []);
+      let db = null;
+      let cloudConnected = false;
+      let activeDose = 'dose0';
+      let activeIdx = -1;
+      let html5Qr = null;
+      let camRunning = false;
+      let lastBatch = (loadStorage('hepb_last_batch_v1', { batch: 'HEPB-2026-B4' }).batch) || 'HEPB-2026-B4';
+
+      function showToast(msg, type) {
+        const box = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const cls = type === 'error' ? 'bg-rose-600 text-white' : type === 'info' ? 'bg-[#1d1d1f] text-white' : 'bg-teal-700 text-white';
+        el.className = 'pointer-events-auto animate-pop-in px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-semibold ' + cls;
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(function () { el.remove(); }, 3000);
+      }
+
+      function escapeHtml(s) {
+        return String(s || '').replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      function getDosesMap(r) {
+        if (r && r.doses && r.doses.dose0) return r.doses;
+        return {
+          dose0: { taken: Boolean(r && r.vaccinated), at: (r && r.vaccinatedAt) || '', batch: (r && r.vaccineBatch) || '', notes: (r && r.vaccinatedNotes) || '' },
+          dose1: { taken: false, at: '', batch: '', notes: '' },
+          dose6: { taken: false, at: '', batch: '', notes: '' }
+        };
+      }
+
+      function initFirebase() {
+        const badge = document.getElementById('cloudBadge');
+        if (typeof window.firebase === 'undefined' || !DEFAULT_FIREBASE_CONFIG.apiKey) return;
+        try {
+          if (!window.firebase.apps.length) window.firebase.initializeApp(DEFAULT_FIREBASE_CONFIG);
+          db = window.firebase.firestore();
+          cloudConnected = true;
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold';
+          badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span><span>Synced with Admin</span>';
+
+          db.collection('hepb_registrations').orderBy('createdAtMs', 'desc').onSnapshot(function (snap) {
+            const list = [];
+            snap.forEach(function (d) { list.push(d.data()); });
+            records = list;
+            saveStorage('hepb_records_v1', records);
+            renderStatsAndFeed();
+            if (activeIdx >= 0 && records[activeIdx]) renderScannedStudent(records[activeIdx]);
+          }, function () {});
+        } catch (e) {
+          cloudConnected = false;
+        }
+      }
+
+      function syncRecordToCloud(r) {
+        if (!cloudConnected || !db || !r || !r.receiptId) return;
+        db.collection('hepb_registrations').doc(r.receiptId).set(Object.assign({}, r, { updatedAtMs: Date.now() }), { merge: true }).catch(function () {});
+      }
+
+      // Login
+      document.getElementById('pinLoginForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        config = loadStorage('hepb_config_v3', { adminPin: '2026' });
+        const entered = document.getElementById('pinInput').value.trim();
+        if (entered === String(config.adminPin || '2026')) {
+          document.getElementById('pinError').classList.add('hidden');
+          document.getElementById('pinLockScreen').classList.add('hidden');
+          document.getElementById('scannerApp').classList.remove('hidden');
+          initFirebase();
+          renderStatsAndFeed();
+        } else {
+          document.getElementById('pinError').classList.remove('hidden');
+        }
+      });
+
+      document.getElementById('lockBtn').addEventListener('click', function () {
+        stopCamera();
+        document.getElementById('pinInput').value = '';
+        document.getElementById('scannerApp').classList.add('hidden');
+        document.getElementById('pinLockScreen').classList.remove('hidden');
+      });
+
+      function setActiveDose(doseKey) {
+        activeDose = doseKey || 'dose0';
+        document.querySelectorAll('.desk-dose-btn').forEach(function (b) {
+          const sel = b.getAttribute('data-deskdose') === activeDose;
+          b.className = sel
+            ? 'desk-dose-btn px-3.5 py-2 rounded-full text-xs font-semibold bg-[#1d1d1f] text-white transition'
+            : 'desk-dose-btn px-3.5 py-2 rounded-full text-xs font-semibold text-[#6e6e73] hover:text-[#1d1d1f] transition';
+        });
+        if (activeIdx >= 0 && records[activeIdx]) renderScannedStudent(records[activeIdx]);
+      }
+
+      document.querySelectorAll('.desk-dose-btn').forEach(function (b) {
+        b.addEventListener('click', function () { setActiveDose(b.getAttribute('data-deskdose')); });
+      });
+      document.querySelectorAll('.student-dose-card').forEach(function (b) {
+        b.addEventListener('click', function () { setActiveDose(b.getAttribute('data-carddose')); });
+      });
+
+      function renderStatsAndFeed() {
+        let d0 = 0, d1 = 0, d6 = 0;
+        const recent = [];
+        records.forEach(function (r) {
+          const dm = getDosesMap(r);
+          if (dm.dose0.taken) d0++;
+          if (dm.dose1.taken) d1++;
+          if (dm.dose6.taken) d6++;
+          if (dm.dose0.taken || dm.dose1.taken || dm.dose6.taken) recent.push(r);
+        });
+        document.getElementById('statTotal').textContent = String(records.length);
+        document.getElementById('statD0').textContent = String(d0);
+        document.getElementById('statD1').textContent = String(d1);
+        document.getElementById('statD6').textContent = String(d6);
+        document.getElementById('recentCount').textContent = recent.length + ' Logged';
+
+        const feed = document.getElementById('recentFeed');
+        feed.innerHTML = '';
+        if (!recent.length) {
+          feed.innerHTML = '<div class="col-span-full text-center py-6 text-xs text-[#6e6e73]">No doses recorded yet. Scan a student QR above!</div>';
+          return;
+        }
+        recent.slice(0, 9).forEach(function (r) {
+          const dm = getDosesMap(r);
+          const badges = [
+            dm.dose0.taken ? 'D0 ✓' : '',
+            dm.dose1.taken ? 'D1 ✓' : '',
+            dm.dose6.taken ? 'D6 ✓' : ''
+          ].filter(Boolean).join(' • ');
+          const card = document.createElement('div');
+          card.className = 'rounded-2xl apple-surface p-3.5 flex items-center justify-between gap-2';
+          card.innerHTML =
+            '<div class="min-w-0">'
+              + '<div class="font-bold text-xs text-[#1d1d1f] truncate">' + escapeHtml(r.name) + ' <span class="text-[#6e6e73]">(Roll ' + escapeHtml(r.rollNo) + ')</span></div>'
+              + '<div class="text-[11px] text-teal-700 font-semibold mt-0.5">' + escapeHtml(badges) + '</div>'
+            + '</div>'
+            + '<span class="text-[10px] text-[#6e6e73] shrink-0">' + escapeHtml(r.vaccinatedAt || '') + '</span>';
+          feed.appendChild(card);
+        });
+      }
+
+      function handleScanned(rawText) {
+        const text = String(rawText || '').trim();
+        if (!text) return;
+        let parsed = null;
+        if (text.startsWith('{')) { try { parsed = JSON.parse(text); } catch (e) {} }
+
+        let idx = -1;
+        if (parsed && (parsed.pid || parsed.id || parsed.r)) {
+          idx = records.findIndex(function (r) {
+            return (parsed.pid && r.vaccinePassId === parsed.pid)
+              || (parsed.id && r.receiptId === parsed.id)
+              || (parsed.r && r.rollNo && r.rollNo.toLowerCase() === String(parsed.r).toLowerCase());
+          });
+          if (idx === -1 && parsed.n) {
+            const imported = {
+              receiptId: parsed.id || ('RCPT-' + Date.now().toString().slice(-6)),
+              vaccinePassId: parsed.pid || ('VAX-' + String(parsed.r || '00').toUpperCase() + '-' + Date.now().toString().slice(-6)),
+              createdAtMs: Date.now(),
+              timestamp: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
+              name: parsed.n,
+              rollNo: parsed.r || '',
+              univRegNo: parsed.u || '',
+              whatsapp: parsed.w || '',
+              dose: 'Full 3-Dose Schedule (D0, D1, D6)',
+              amount: Number(parsed.a) || 231,
+              txnId: parsed.t || 'QR Check-In',
+              status: 'Verified',
+              doses: {
+                dose0: { taken: false, at: '', batch: '', notes: '' },
+                dose1: { taken: false, at: '', batch: '', notes: '' },
+                dose6: { taken: false, at: '', batch: '', notes: '' }
+              },
+              vaccinated: false
+            };
+            records.unshift(imported);
+            saveStorage('hepb_records_v1', records);
+            syncRecordToCloud(imported);
+            idx = 0;
+          }
+        } else {
+          const q = text.toLowerCase();
+          idx = records.findIndex(function (r) {
+            return (r.vaccinePassId && r.vaccinePassId.toLowerCase() === q)
+              || (r.receiptId && r.receiptId.toLowerCase() === q)
+              || (r.rollNo && r.rollNo.toLowerCase() === q)
+              || (r.univRegNo && r.univRegNo.toLowerCase() === q);
+          });
+        }
+
+        if (idx === -1) {
+          showToast('No student matched "' + text.slice(0, 24) + '".', 'error');
+          return;
+        }
+        activeIdx = idx;
+        renderScannedStudent(records[idx]);
+      }
+
+      function renderScannedStudent(r) {
+        document.getElementById('emptyScanState').classList.add('hidden');
+        document.getElementById('resultScanCard').classList.remove('hidden');
+        document.getElementById('resPassId').textContent = r.vaccinePassId || r.receiptId;
+        document.getElementById('resName').textContent = r.name;
+        document.getElementById('resSub').textContent = 'Roll ' + r.rollNo + ' • ' + r.univRegNo + ' • +91 ' + r.whatsapp;
+        document.getElementById('resPayPill').textContent = (r.status || 'Verified') + ' • ₹' + (r.amount || 231);
+
+        const dm = getDosesMap(r);
+        const setCard = function (key, statusElId) {
+          const cardBtn = document.querySelector('.student-dose-card[data-carddose="' + key + '"]');
+          const stEl = document.getElementById(statusElId);
+          const taken = dm[key] && dm[key].taken;
+          const isSel = key === activeDose;
+          cardBtn.className = 'student-dose-card p-3 rounded-2xl border text-left transition '
+            + (isSel ? 'border-2 border-teal-600 bg-teal-50/70' : 'border-black/[0.08] bg-[#f5f5f7]/60 hover:bg-[#f5f5f7]');
+          stEl.className = 'mt-1.5 text-[11px] font-bold ' + (taken ? 'text-emerald-700' : 'text-amber-700');
+          stEl.textContent = taken ? 'Taken ✓' : 'Pending';
+        };
+        setCard('dose0', 'cardStatusD0');
+        setCard('dose1', 'cardStatusD1');
+        setCard('dose6', 'cardStatusD6');
+
+        const activeInfo = dm[activeDose] || { taken: false };
+        const alertBox = document.getElementById('alreadyTakenAlert');
+        const btnLbl = document.getElementById('markDoseBtnLabel');
+        if (activeInfo.taken) {
+          alertBox.classList.remove('hidden');
+          document.getElementById('alreadyTakenTitle').textContent = DOSE_LABELS[activeDose] + ' already marked taken';
+          document.getElementById('alreadyTakenSub').textContent = 'Logged on ' + (activeInfo.at || 'earlier') + (activeInfo.batch ? ' • Batch: ' + activeInfo.batch : '');
+          btnLbl.textContent = 'Update ' + DOSE_LABELS[activeDose];
+        } else {
+          alertBox.classList.add('hidden');
+          btnLbl.textContent = 'Mark ' + DOSE_LABELS[activeDose] + ' Taken';
+        }
+        document.getElementById('batchInput').value = activeInfo.batch || lastBatch;
+        document.getElementById('notesInput').value = activeInfo.notes || '';
+      }
+
+      document.getElementById('markDoseBtn').addEventListener('click', function () {
+        if (activeIdx < 0 || !records[activeIdx]) return;
+        const r = records[activeIdx];
+        const batch = document.getElementById('batchInput').value.trim() || 'Standard Lot';
+        const notes = document.getElementById('notesInput').value.trim();
+        lastBatch = batch;
+        saveStorage('hepb_last_batch_v1', { batch: batch });
+
+        const nowStr = new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+        r.doses = getDosesMap(r);
+        r.doses[activeDose] = { taken: true, at: nowStr, batch: batch, notes: notes };
+        r.vaccinated = true;
+        r.vaccinatedAt = nowStr;
+        r.vaccineBatch = batch;
+        r.vaccinatedNotes = notes;
+        if (!r.status || r.status === 'Pending') r.status = 'Verified';
+
+        saveStorage('hepb_records_v1', records);
+        syncRecordToCloud(r);
+        renderScannedStudent(r);
+        renderStatsAndFeed();
+        showToast(r.name + ' — ' + DOSE_LABELS[activeDose] + ' recorded!', 'success');
+      });
+
+      document.getElementById('clearBtn').addEventListener('click', function () {
+        activeIdx = -1;
+        document.getElementById('resultScanCard').classList.add('hidden');
+        document.getElementById('emptyScanState').classList.remove('hidden');
+        document.getElementById('manualInput').value = '';
+      });
+
+      document.getElementById('manualFindBtn').addEventListener('click', function () {
+        handleScanned(document.getElementById('manualInput').value);
+      });
+      document.getElementById('manualInput').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); handleScanned(e.target.value); }
+      });
+
+      function startCamera() {
+        if (typeof window.Html5Qrcode !== 'function' || camRunning) return;
+        document.getElementById('cameraIdleOverlay').classList.add('hidden');
+        html5Qr = new window.Html5Qrcode('qrReaderBox');
+        html5Qr.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 210, height: 210 } },
+          function (decoded) { handleScanned(decoded); },
+          function () {}
+        ).then(function () {
+          camRunning = true;
+          document.getElementById('startCamBtn').classList.add('hidden');
+          document.getElementById('stopCamBtn').classList.remove('hidden');
+          document.getElementById('liveCamPill').classList.remove('hidden');
+        }).catch(function () {
+          document.getElementById('cameraIdleOverlay').classList.remove('hidden');
+          showToast('Camera unavailable — use Scan QR Image or Quick Lookup.', 'info');
+        });
+      }
+
+      function stopCamera() {
+        if (!html5Qr || !camRunning) return;
+        html5Qr.stop().then(function () {
+          html5Qr.clear();
+          camRunning = false;
+          document.getElementById('startCamBtn').classList.remove('hidden');
+          document.getElementById('stopCamBtn').classList.add('hidden');
+          document.getElementById('liveCamPill').classList.add('hidden');
+          document.getElementById('cameraIdleOverlay').classList.remove('hidden');
+        }).catch(function () { camRunning = false; });
+      }
+
+      document.getElementById('startCamBtn').addEventListener('click', startCamera);
+      document.getElementById('stopCamBtn').addEventListener('click', stopCamera);
+      document.getElementById('scanFileBtn').addEventListener('click', function () {
+        document.getElementById('scanFileInput').click();
+      });
+      document.getElementById('scanFileInput').addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file || typeof window.Html5Qrcode !== 'function') return;
+        stopCamera();
+        const sc = new window.Html5Qrcode('qrReaderBox');
+        sc.scanFile(file, false).then(function (txt) {
+          handleScanned(txt);
+          try { sc.clear(); } catch (err) {}
+        }).catch(function () {
+          showToast('No QR code found in image.', 'error');
+        });
+        e.target.value = '';
+      });
+
+      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
