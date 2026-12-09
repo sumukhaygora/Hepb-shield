@@ -796,20 +796,17 @@
       <!-- Gateway Body -->
       <div class="flex-1 overflow-y-auto p-6 space-y-4 bg-white">
 
-        <!-- OPTION 1: QR CODE (With Save QR to Gallery to bypass mobile deep-link limits) -->
+        <!-- OPTION 1: QR CODE (Amount locked to Admin Portal fee) -->
         <div id="payPanelQr" class="pay-panel space-y-4">
           <div class="text-center">
-            <div class="text-sm font-bold text-[#1d1d1f]">Scan or Save QR to Pay</div>
-            <p class="text-xs text-[#6e6e73] mt-0.5">Paying on the same phone? Tap <strong>Save QR</strong> below and upload it from Gallery in PhonePe / GPay.</p>
+            <div class="text-sm font-bold text-[#1d1d1f]">Scan QR to Pay</div>
+            <p class="text-xs text-[#6e6e73] mt-0.5">Scan with PhonePe, GPay, Paytm, or BHIM — the exact fee is locked automatically. On the same phone? Use <strong>Number / UPI ID</strong>.</p>
           </div>
 
           <div class="mx-auto w-fit p-4 rounded-2xl bg-white border border-black/[0.08] shadow-sm text-center">
-            <div id="qrContainer" class="w-[184px] h-[184px] flex items-center justify-center"></div>
-            <div class="mt-2.5 flex items-center justify-center gap-2">
-              <span class="text-xs font-bold text-teal-800 bg-teal-50 py-1 px-3 rounded-full" id="qrAmountTag">₹231</span>
-              <button id="savePayQrBtn" type="button" class="inline-flex items-center gap-1 text-xs font-semibold text-[#1d1d1f] bg-[#f5f5f7] hover:bg-slate-200 py-1 px-3 rounded-full transition">
-                <i data-lucide="download" class="w-3.5 h-3.5"></i> Save QR
-              </button>
+            <div id="qrContainer" class="w-[208px] h-[208px] p-3 bg-white rounded-xl flex items-center justify-center"></div>
+            <div class="mt-2.5 flex items-center justify-center">
+              <span class="text-xs font-bold text-teal-800 bg-teal-50 py-1 px-3.5 rounded-full" id="qrAmountTag">₹231</span>
             </div>
           </div>
 
@@ -1535,9 +1532,9 @@
           try {
             new window.QRCode(container, {
               text: 'upi://pay?' + buildUpiQueryParams(),
-              width: 180,
-              height: 180,
-              colorDark: '#1d1d1f',
+              width: 184,
+              height: 184,
+              colorDark: '#000000',
               colorLight: '#ffffff',
               correctLevel: window.QRCode.CorrectLevel.M
             });
@@ -1601,24 +1598,6 @@
       document.getElementById('copyPhoneBtn').addEventListener('click', function () {
         const phone = (config.upiId || DEFAULT_CONFIG.upiId).split('@')[0] || '6361936854';
         copyToClipboard(phone, 'UPI Mobile Number copied!');
-      });
-
-      document.getElementById('savePayQrBtn').addEventListener('click', function () {
-        const box = document.getElementById('qrContainer');
-        const canvas = box.querySelector('canvas');
-        const img = box.querySelector('img');
-        const url = (canvas && canvas.toDataURL) ? canvas.toDataURL('image/png') : (img ? img.src : '');
-        if (!url) {
-          showToast('QR is still loading.', 'info');
-          return;
-        }
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'HepB_Pay_QR_231.png';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        showToast('QR saved! Open PhonePe/GPay -> Scan -> Upload from Gallery.', 'success');
       });
 
       function proceedToVerification(modeLabel) {
