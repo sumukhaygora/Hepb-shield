@@ -385,10 +385,11 @@
 
           <form id="registrationForm" class="space-y-4" novalidate>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div class="sm:col-span-2">
+              <div class="sm:col-span-2 relative">
                 <label for="inputName" class="block text-xs font-semibold text-[#1d1d1f] mb-1.5">Full Name *</label>
-                <input id="inputName" type="text" required placeholder="e.g., Aarav Sharma" autocomplete="name"
+                <input id="inputName" type="text" required placeholder="Enter your full name" autocomplete="off"
                   class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-[#f5f5f7]/60 focus:bg-white text-sm font-medium text-[#1d1d1f] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500/25 focus:border-teal-600 transition" />
+                <div id="nameSuggestBox" class="hidden absolute z-30 left-0 right-0 mt-1 max-h-56 overflow-y-auto rounded-2xl bg-white border border-black/[0.1] shadow-xl divide-y divide-slate-100"></div>
                 <p id="errName" class="hidden mt-1 text-xs font-medium text-rose-600"></p>
               </div>
 
@@ -787,7 +788,7 @@
           </button>
           <button type="button" data-paytab="upi" class="pay-tab-btn py-2 px-3 rounded-full text-xs font-semibold text-[#6e6e73] hover:text-[#1d1d1f] transition flex items-center justify-center gap-1.5">
             <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
-            <span>UPI Apps / ID / Number</span>
+            <span>Pay via Number / UPI ID</span>
           </button>
         </div>
       </div>
@@ -841,67 +842,53 @@
           </button>
         </div>
 
-        <!-- OPTION 2: UPI APPS POP-UP + UPI ID & MOBILE NUMBER (Zero-Friction Fallback) -->
+        <!-- OPTION 2: CLEAN DIRECT PAY BY MOBILE NUMBER OR UPI ID (Zero Security Blocks) -->
         <div id="payPanelUpi" class="pay-panel hidden space-y-4">
           <div class="text-center">
-            <div class="text-sm font-bold text-[#1d1d1f]">Pay via UPI App, UPI ID, or Mobile Number</div>
-            <p class="text-xs text-[#6e6e73] mt-0.5">Tap your app below to open it directly, or copy the UPI ID / Number to pay inside your app.</p>
+            <div class="text-sm font-bold text-[#1d1d1f]">Pay Directly via Mobile Number or UPI ID</div>
+            <p class="text-xs text-[#6e6e73] mt-0.5">Copy the number or UPI ID below, open your UPI app manually, and send the exact amount.</p>
           </div>
 
-          <!-- Pop-up App Grid -->
-          <div class="grid grid-cols-2 gap-2.5">
-            <button type="button" data-upiapp="PhonePe" data-scheme="phonepe://pay" class="upi-app-launch flex items-center gap-3 p-3 rounded-2xl border border-black/[0.08] hover:border-teal-500 hover:bg-teal-50/30 transition text-left">
-              <svg viewBox="0 0 40 40" class="w-9 h-9 shrink-0" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#5f259f"/><text x="20" y="27" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="800" font-size="21">पे</text></svg>
-              <div>
-                <div class="text-xs font-bold text-[#1d1d1f]">PhonePe</div>
-                <div class="text-[10px] text-[#6e6e73]">Open App</div>
-              </div>
-            </button>
-            <button type="button" data-upiapp="Google Pay" data-scheme="tez://upi/pay" class="upi-app-launch flex items-center gap-3 p-3 rounded-2xl border border-black/[0.08] hover:border-teal-500 hover:bg-teal-50/30 transition text-left">
-              <svg viewBox="0 0 40 40" class="w-9 h-9 shrink-0" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/><path d="M29.2 20.2c0-.7-.1-1.3-.2-2H20v3.8h5.2c-.2 1.2-.9 2.3-2 3v2.5h3.2c1.9-1.7 2.8-4.3 2.8-7.3z" fill="#4285F4"/><path d="M20 29.6c2.6 0 4.8-.9 6.4-2.3l-3.2-2.5c-.9.6-2 .9-3.2.9-2.5 0-4.6-1.7-5.3-3.9h-3.3v2.5c1.6 3.2 4.9 5.3 8.6 5.3z" fill="#34A853"/><path d="M14.7 21.8c-.2-.6-.3-1.2-.3-1.8s.1-1.2.3-1.8v-2.5h-3.3c-.7 1.3-1 2.8-1 4.3s.4 3 1 4.3l3.3-2.5z" fill="#FBBC05"/><path d="M20 14.3c1.4 0 2.7.5 3.7 1.4l2.8-2.8C24.8 11.3 22.6 10.4 20 10.4c-3.7 0-7 2.1-8.6 5.3l3.3 2.5c.7-2.2 2.8-3.9 5.3-3.9z" fill="#EA4335"/></svg>
-              <div>
-                <div class="text-xs font-bold text-[#1d1d1f]">Google Pay</div>
-                <div class="text-[10px] text-[#6e6e73]">Open App</div>
-              </div>
-            </button>
-            <button type="button" data-upiapp="Paytm" data-scheme="paytmmp://pay" class="upi-app-launch flex items-center gap-3 p-3 rounded-2xl border border-black/[0.08] hover:border-teal-500 hover:bg-teal-50/30 transition text-left">
-              <svg viewBox="0 0 40 40" class="w-9 h-9 shrink-0" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1.5"/><text x="20" y="18" text-anchor="middle" fill="#002970" font-family="sans-serif" font-weight="900" font-size="10.5">Pay</text><text x="20" y="29" text-anchor="middle" fill="#00baf2" font-family="sans-serif" font-weight="900" font-size="10.5">tm</text></svg>
-              <div>
-                <div class="text-xs font-bold text-[#1d1d1f]">Paytm</div>
-                <div class="text-[10px] text-[#6e6e73]">Open App</div>
-              </div>
-            </button>
-            <button type="button" data-upiapp="Any UPI App" data-scheme="upi://pay" class="upi-app-launch flex items-center gap-3 p-3 rounded-2xl border border-black/[0.08] hover:border-teal-500 hover:bg-teal-50/30 transition text-left">
-              <svg viewBox="0 0 40 40" class="w-9 h-9 shrink-0" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#f8fafc" stroke="#e2e8f0" stroke-width="1.5"/><polygon points="15,10 24,20 15,30 18.5,20" fill="#f97316"/><polygon points="21,10 30,20 21,30 24.5,20" fill="#16a34a"/></svg>
-              <div>
-                <div class="text-xs font-bold text-[#1d1d1f]">BHIM / Other</div>
-                <div class="text-[10px] text-[#6e6e73]">All UPI Apps</div>
-              </div>
-            </button>
+          <!-- Supported UPI Platform Icons -->
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#f5f5f7] text-[11px] font-bold text-[#5f259f]">
+              <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#5f259f"/><text x="12" y="16.5" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="800" font-size="13">पे</text></svg>
+              PhonePe
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#f5f5f7] text-[11px] font-bold text-[#1d1d1f]">
+              <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" aria-hidden="true"><path d="M21.8 12.2c0-.7-.1-1.3-.2-2H12v3.8h5.5c-.2 1.2-1 2.3-2.1 3v2.5h3.3c1.9-1.8 3.1-4.4 3.1-7.3z" fill="#4285F4"/><path d="M12 22c2.8 0 5.1-.9 6.8-2.5l-3.3-2.5c-.9.6-2.1 1-3.5 1-2.7 0-4.9-1.8-5.7-4.2H2.9v2.6C4.6 19.8 8 22 12 22z" fill="#34A853"/><path d="M6.3 13.8c-.2-.6-.3-1.2-.3-1.8s.1-1.2.3-1.8V7.6H2.9C2.3 9 2 10.4 2 12s.3 3 .9 4.4l3.4-2.6z" fill="#FBBC05"/><path d="M12 6c1.5 0 2.9.5 3.9 1.5l2.9-2.9C17.1 3 14.8 2 12 2 8 2 4.6 4.2 2.9 7.6l3.4 2.6C7.1 7.8 9.3 6 12 6z" fill="#EA4335"/></svg>
+              Google Pay
+            </span>
+            <span class="inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full bg-[#f5f5f7] text-[11px] font-black">
+              <span class="text-[#002970]">Pay</span><span class="text-[#00baf2]">tm</span>
+            </span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f5f5f7] text-[11px] font-bold text-[#1d1d1f]">BHIM / UPI</span>
           </div>
 
-          <!-- Reliable Direct Pay Details (Never Blocked!) -->
+          <!-- Reliable Direct Pay Details -->
           <div class="rounded-2xl apple-surface p-4 space-y-2.5 border border-black/[0.05]">
-            <div class="text-[11px] font-bold text-[#1d1d1f]">Direct Pay Details (Use if your app asks to pay by number/ID)</div>
-            <div class="flex items-center justify-between gap-2 bg-white rounded-xl px-3.5 py-2.5 border border-black/[0.06]">
+            <div class="flex items-center justify-between gap-2 bg-white rounded-xl px-3.5 py-3 border border-black/[0.06]">
               <div class="min-w-0">
                 <div class="text-[10px] font-semibold text-[#6e6e73]">UPI Mobile Number</div>
-                <div id="gwPhoneCopyText" class="text-sm font-mono font-bold text-[#1d1d1f]">6361936854</div>
+                <div id="gwPhoneCopyText" class="text-base font-mono font-bold text-[#1d1d1f]">6361936854</div>
               </div>
-              <button id="copyPhoneBtn" type="button" class="px-3 py-1.5 rounded-full bg-[#f5f5f7] hover:bg-slate-200 text-xs font-semibold text-[#1d1d1f] transition">Copy Number</button>
+              <button id="copyPhoneBtn" type="button" class="px-4 py-2 rounded-full bg-[#1d1d1f] hover:bg-black text-white text-xs font-semibold transition shrink-0">Copy Number</button>
             </div>
-            <div class="flex items-center justify-between gap-2 bg-white rounded-xl px-3.5 py-2.5 border border-black/[0.06]">
+            <div class="flex items-center justify-between gap-2 bg-white rounded-xl px-3.5 py-3 border border-black/[0.06]">
               <div class="min-w-0">
-                <div class="text-[10px] font-semibold text-[#6e6e73]">UPI ID (Sumukh Y Gora)</div>
+                <div class="text-[10px] font-semibold text-[#6e6e73]">UPI ID (Sumukh Y Gora • SBI - 2078)</div>
                 <div id="gwUpiIdText2" class="text-sm font-mono font-bold text-[#1d1d1f] truncate">6361936854@ybl</div>
               </div>
-              <button id="copyUpiBtn2" type="button" class="px-3 py-1.5 rounded-full bg-[#f5f5f7] hover:bg-slate-200 text-xs font-semibold text-[#1d1d1f] transition">Copy ID</button>
+              <button id="copyUpiBtn2" type="button" class="px-4 py-2 rounded-full bg-[#f5f5f7] hover:bg-slate-200 border border-black/[0.08] text-xs font-semibold text-[#1d1d1f] transition shrink-0">Copy ID</button>
             </div>
           </div>
 
-          <div id="upiAppStatusBox" class="hidden rounded-xl bg-teal-50 border border-teal-200 p-3 text-xs text-teal-900">
-            <strong id="upiAppStatusText">Opening UPI app...</strong>
-            <span class="block mt-0.5 text-teal-800/90">If your app restricts browser payment links, simply paste the copied number <strong>6361936854</strong> inside your app and send <strong>₹231</strong>.</span>
+          <!-- Quick 3-Step Guide -->
+          <div class="rounded-2xl bg-teal-50/70 border border-teal-200/80 p-3.5 text-xs text-teal-950 space-y-1">
+            <div class="font-bold">How to pay smoothly (no decline error):</div>
+            <div>1. Tap <strong>Copy Number</strong> above (or <strong>Save QR</strong> in the QR Code tab).</div>
+            <div>2. Open PhonePe, GPay, or Paytm on your phone and pay <strong id="gwManualAmountText">₹231</strong> to <strong>Sumukh Y Gora</strong>.</div>
+            <div>3. Take a screenshot of the success screen and upload it in the next step.</div>
           </div>
 
           <button id="confirmAppPaidBtn" type="button" class="w-full py-3.5 px-5 rounded-full bg-[#1d1d1f] hover:bg-black text-white font-semibold text-sm shadow-sm transition">
@@ -989,6 +976,106 @@
         try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {}
       }
 
+      const STUDENT_DIRECTORY = [
+        ['001','25SUUMBB002','AAKARSH KUMAR'],['002','25SUUMBB003','AARYA YOGESH SHOLAPURKAR'],
+        ['003','25SUUMBB004','ABHAY SRINIDHI AGRAHAR'],['004','25SUUMBB005','ABHIGNYA HARISH.S.'],
+        ['005','25SUUMBB006','ABHINAVA.R.SHARMA'],['006','25SUUMBB008','AFIYA MARIYAM'],
+        ['007','25SUUMBB010','AISHWARYA.K.'],['008','25SUUMBB011','AKANKSHA NARWAL'],
+        ['009','25SUUMBB013','AKASH SHIVANAND SWAMY'],['010','25SUUMBB014','AKSHAT GIRISH PORWAL'],
+        ['011','25SUUMBB015','AKSHAY.J.K.'],['012','25SUUMBB016','ALISON WALUSHA RODRIGUES'],
+        ['013','25SUUMBB018','AMOL RAJESH HUKKERI'],['014','25SUUMBB019','ANAGHA.H.Y.'],
+        ['015','25SUUMBB020','ANAGHA SATHISH KODASE'],['016','25SUUMBB021','ANANYA.S.'],
+        ['017','25SUUMBB022','ANANYA.Y.S.'],['018','25SUUMBB023','ANINDYA.H.R.'],
+        ['019','25SUUMBB025','ANUSHA.R.'],['020','25SUUMBB026','ANUSHKA SAROHA'],
+        ['021','25SUUMBB027','ANUSHKA VENKATESH'],['022','25SUUMBB028','ARPITA YADAV'],
+        ['023','25SUUMBB029','ASHIT VATSA'],['024','25SUUMBB030','AZRA'],
+        ['025','25SUUMBB031','BHAGATH.K.L.'],['026','25SUUMBB032','BHAGYASHREE KALLAPPA KAMADHENU'],
+        ['027','25SUUMBB033','BHOOMIKA.R.V.'],['028','25SUUMBB034','BHOOMIKA.S.'],
+        ['029','25SUUMBB035','BHUVAN.M.TEJAS'],['030','25SUUMBB037','BRINDA.J.'],
+        ['031','25SUUMBB038','B.R. PRATHIBHA'],['032','25SUUMBB039','BRUHATHEE.S.KADDI'],
+        ['033','25SUUMBB040','CHAITHANYA BAI'],['034','25SUUMBB041','CHANDANA.B.E.'],
+        ['035','25SUUMBB043','CHINMAY.T.P.'],['036','25SUUMBB045','DEEPIKA.M.'],
+        ['037','25SUUMBB046','DHANYATA GIRIGOWDA'],['038','25SUUMBB047','DIGANTH.B.'],
+        ['039','25SUUMBB048','DIMPLE.D.S.'],['040','25SUUMBB049','DIVYA JAGADEESH'],
+        ['041','25SUUMBB050','DIVYASHREE.D.C.'],['042','25SUUMBB051','DIYA BENSON'],
+        ['043','25SUUMBB052','DIYA HAREESH'],['044','25SUUMBB053','DOHAR RAVINDRA.S.'],
+        ['045','25SUUMBB055','ESHA RAVI'],['046','25SUUMBB056','FAIZAN AMIN WANI'],
+        ['047','25SUUMBB057','GAGANA.D.'],['048','25SUUMBB060','GANGOTHRI.S.'],
+        ['049','25SUUMBB061','G.B. ROOPA'],['050','25SUUMBB062','GEET MANJUNATH'],
+        ['051','25SUUMBB063','GOPESH.V.'],['052','25SUUMBB064','GOUFIYA'],
+        ['053','25SUUMBB065','G. RADHIKA'],['054','25SUUMBB066','GREESHMA.A.'],
+        ['055','25SUUMBB067','GREESHMA.G.'],['056','25SUUMBB068','G. SUVESHNA KRISHNA PRASAD'],
+        ['057','25SUUMBB070','HARSHIT DEV'],['058','25SUUMBB071','HARSHITHA.M.'],
+        ['059','25SUUMBB072','HARSHITHA.R.'],['060','25SUUMBB073','HEMADRI.R.'],
+        ['061','25SUUMBB074','HEMA GOWDA.J.H.'],['062','25SUUMBB076','HITESH KUMAR.S.'],
+        ['063','25SUUMBB079','HRUTHIK PATEL.G.R.'],['064','25SUUMBB080','JANANI.S.'],
+        ['065','25SUUMBB081','JEEVAN KUMAR.C.H.'],['066','25SUUMBB082','JEEVAN KUMAR.U.'],
+        ['067','25SUUMBB084','JYESTA.K.'],['068','25SUUMBB085','KALYANI.P.S.'],
+        ['069','25SUUMBB086','KARAN VENKATESH'],['070','25SUUMBB087','KARTHIK.L.'],
+        ['071','25SUUMBB089','K. ASHWINI'],['072','25SUUMBB090','KEERTHANA.S.J.'],
+        ['073','25SUUMBB092','KRUPA.A.P.'],['074','25SUUMBB094','KRUTIKA D JANGALAGI'],
+        ['075','25SUUMBB095','KUMUDAVATHI.H.T.'],['076','25SUUMBB096','KUSHAL.P. (S/O. PRADEEP VENKATESHLU)'],
+        ['077','25SUUMBB098','KUSHAL.Y.MURTHY'],['078','25SUUMBB099','K. VARUN GOWDA'],
+        ['079','25SUUMBB101','LIKITH.A.'],['080','25SUUMBB102','LIPIKA'],
+        ['081','25SUUMBB105','MANASA CHANDRASHEKHAR SIDDAPUR'],['082','25SUUMBB106','MANASA GUNDE'],
+        ['083','25SUUMBB107','MANASWI.S.'],['084','25SUUMBB108','MANISH.S.'],
+        ['085','25SUUMBB110','MANNAVA ROHINI'],['086','25SUUMBB111','MANOGNA.M.'],
+        ['087','25SUUMBB112','MANOHAR RAJ.M.'],['088','25SUUMBB113','MANOJ.S.'],
+        ['089','25SUUMBB114','M. DHRUVIKA'],['090','25SUUMBB115','MEDHA GIRISH'],
+        ['091','25SUUMBB116','MEGHANA.G.P.'],['092','25SUUMBB117','M. MOSES MADHU PRABHATH'],
+        ['093','25SUUMBB118','MOHAMMED ADNAN SHARIEFF'],['094','25SUUMBB119','MOHAMMED KHADEER.A.'],
+        ['095','25SUUMBB121','MOKSHITHA.V.'],['096','25SUUMBB122','MOURYA.S.'],
+        ['097','25SUUMBB123','M.R. JOYCE CHRISTINE MANJUSHA'],['098','25SUUMBB125','NAINA.V.HANUR'],
+        ['099','25SUUMBB126','NAMAN.D.'],['100','25SUUMBB127','NANDIKA.B.'],
+        ['101','25SUUMBB128','NASUHA ABDUL KHAIYUM'],['102','25SUUMBB129','NATASHA.V.'],
+        ['103','25SUUMBB130','NAVEEN RACHAGOUD PATIL'],['104','25SUUMBB131','NAVEEN SIDDAPPA GUDENNAVAR'],
+        ['105','25SUUMBB132','NAYANA MANJUNATHA'],['106','25SUUMBB133','NIDHI'],
+        ['107','25SUUMBB134','NIDHI.S.'],['108','25SUUMBB135','NIHARIKA RAJU.K.M.'],
+        ['109','25SUUMBB136','NIKHIL VENKATESH BYAHATTI'],['110','25SUUMBB137','NIRMALA YALWAR'],
+        ['111','25SUUMBB138','N. MOHAMMED AMMAAR BDURREHMAN'],['112','25SUUMBB139','N. SANJANA'],
+        ['113','25SUUMBB140','PADMASHRI.K.'],['114','25SUUMBB141','PALLAV RAJ.H.M.'],
+        ['115','25SUUMBB142','PALLAVI.V.P.'],['116','25SUUMBB143','PAVANI.R.'],
+        ['117','25SUUMBB144','POOJITH REDDY.M.'],['118','25SUUMBB145','POORNA CHANDRA.C.'],
+        ['119','25SUUMBB146','PRAGATHI.P.M.'],['120','25SUUMBB148','PRAKRUTHI.P.S.'],
+        ['121','25SUUMBB149','PRANAV.N.'],['122','25SUUMBB150','PRASHANTH.L.C.'],
+        ['123','25SUUMBB151','PRATHAM SWAROOP.H.C.'],['124','25SUUMBB152','PRATHIK KUMAR.G.'],
+        ['125','25SUUMBB154','PRATIKSHA.V.'],['126','25SUUMBB157','P.S. SANIA'],
+        ['127','25SUUMBB158','RAAGASAI MANUPATI'],['128','25SUUMBB161','RAKESH PATEL'],
+        ['129','25SUUMBB162','RAKSHA.G.'],['130','25SUUMBB163','RAVI KUMAR.R.'],
+        ['131','25SUUMBB165','RHUTHUPARNA'],['132','25SUUMBB166','RIDA FATIMA AZEEZ'],
+        ['133','25SUUMBB167','RITHISHA MURUGESH SARVI'],['134','25SUUMBB168','ROHAN ANJANEYA'],
+        ['135','25SUUMBB169','ROHAN.B.V.'],['136','25SUUMBB171','RUHEE NAYAK'],
+        ['137','25SUUMBB172','R. VISMAY GOWDA'],['138','25SUUMBB173','SAAKSHI.R.DIGGAI'],
+        ['139','25SUUMBB174','SACHITH VARDHANA.V.'],['140','25SUUMBB176','SAKSHAM VERMA'],
+        ['141','25SUUMBB178','SAKSHI CHAVI JHA'],['142','25SUUMBB179','SAMARTH JOSHI'],
+        ['143','25SUUMBB180','SAMEERA PARVEEN'],['144','25SUUMBB181','SANDEEP HIREMANI MUDGAL'],
+        ['145','25SUUMBB183','SANJUSHREE'],['146','25SUUMBB186','SATWIK.G.KULKARNI'],
+        ['147','25SUUMBB187','SHARANYA.C.Y.'],['148','25SUUMBB188','SHATAKSHI PRIYADARSHI'],
+        ['149','25SUUMBB190','SHAYONI PANJA'],['150','25SUUMBB193','SHILPA.A.REDDY'],
+        ['151','25SUUMBB194','SHIVANI.K.'],['152','25SUUMBB195','SHRADHA AGDI'],
+        ['153','25SUUMBB196','SHREYA.P.'],['154','25SUUMBB197','SHREYAS.A.P.'],
+        ['155','25SUUMBB198','SHREYA.S.BANAKAR'],['156','25SUUMBB199','SHRINAL.D.'],
+        ['157','25SUUMBB201','SHWETA SAMBHAJI GAIKWAD'],['158','25SUUMBB202','SIDDESH DUNDAPPA RAYANNAVAR'],
+        ['159','25SUUMBB203','SINCHANA.N.'],['160','25SUUMBB207','SKANDHA CHIRANTHAN'],
+        ['161','25SUUMBB208','SNEHA DAS'],['162','25SUUMBB209','SOHINI SANYAL'],
+        ['163','25SUUMBB210','SONALI KUMARI'],['164','25SUUMBB212','SREETULASI.S.A.'],
+        ['165','25SUUMBB215','SUBRAMANYA.V.'],['166','25SUUMBB216','SUMUKH.Y.GORA'],
+        ['167','25SUUMBB217','SUSHRUTH DASHRAT ZINGADE'],['168','25SUUMBB218','SYEDA SARAH NISHAD'],
+        ['169','25SUUMBB219','SYEDA SUBIYA'],['170','25SUUMBB220','SYED TAWQIR FATEEN'],
+        ['171','25SUUMBB221','SYED WASI MUSTAFA'],['172','25SUUMBB222','TANAV.D.'],
+        ['173','25SUUMBB223','TANMAY KUMAR'],['174','25SUUMBB224','T. DIGANTH GOWDA'],
+        ['175','25SUUMBB225','TEJAS.V.N.'],['176','25SUUMBB226','TEJASWINI.S.S.'],
+        ['177','25SUUMBB227','THANOJ KUMAR.S.V.'],['178','25SUUMBB228','THRISHA N BANDIKAAR'],
+        ['179','25SUUMBB229','UMME KULSUM BANTHANAL'],['180','25SUUMBB230','VAIBHAV SATISH PATTANASHETTI'],
+        ['181','25SUUMBB231','VARSHA.M.'],['182','25SUUMBB232','VARSHINI.M.'],
+        ['183','25SUUMBB234','VEDANT KUMAR JAISWAL'],['184','25SUUMBB235','VEERABHADRAGOUDA RODDANAVAR'],
+        ['185','25SUUMBB236','VIBHA MANOJ'],['186','25SUUMBB237','VIBHUVAN.N.'],
+        ['187','25SUUMBB238','VIJETHA YANA.B.'],['188','25SUUMBB242','VISHRUTH SWAMY'],
+        ['189','25SUUMBB243','VISMAYA.R.'],['190','25SUUMBB244','YASHASWINI BATHALA'],
+        ['191','25SUUMBB245','YASHASWINI UMESH'],['192','25SUUMBB246','YUKTHA.S.SINDHE'],
+        ['193','25SUUMBB247','ZAIBA NAZNEEN SHAIKH'],['194','25SUUMBB248','ZAIBA ZAMEER']
+      ];
+
       let config = loadStorage('hepb_config_v3', DEFAULT_CONFIG);
       let db = null;
       let cloudConnected = false;
@@ -1009,6 +1096,8 @@
         bankingMode: 'same',
         txnId: '',
         screenshotDataUrl: '',
+        screenshotHash: '',
+        ocrDetectedTxns: [],
         ocrRunning: false,
         ocrDone: false,
         ocrText: '',
@@ -1232,6 +1321,77 @@
           statusEl.textContent = (5 - done) + ' field' + ((5 - done) === 1 ? '' : 's') + ' left';
         }
       }
+      function applyDirectoryMatch(entry, sourceField) {
+        if (!entry) return;
+        const roll = entry[0], reg = entry[1], name = entry[2];
+        if (sourceField !== 'name') document.getElementById('inputName').value = name;
+        if (sourceField !== 'roll') document.getElementById('inputRoll').value = roll;
+        document.getElementById('inputUnivReg').value = reg;
+        if (state.bankingMode === 'same') {
+          document.getElementById('inputBankingName').value = document.getElementById('inputName').value.trim();
+        }
+        updateFormReadiness();
+      }
+
+      document.getElementById('inputRoll').addEventListener('input', function (e) {
+        const raw = e.target.value.trim();
+        const digits = raw.replace(/\D/g, '');
+        if (!digits) return;
+        const padded = digits.padStart(3, '0');
+        const match = STUDENT_DIRECTORY.find(function (row) { return row[0] === padded || String(Number(row[0])) === String(Number(digits)); });
+        if (match) {
+          applyDirectoryMatch(match, 'roll');
+        }
+      });
+
+      const nameInputEl = document.getElementById('inputName');
+      const suggestBox = document.getElementById('nameSuggestBox');
+
+      nameInputEl.addEventListener('input', function () {
+        const q = nameInputEl.value.trim().toLowerCase();
+        if (q.length < 2) {
+          suggestBox.classList.add('hidden');
+          suggestBox.innerHTML = '';
+          return;
+        }
+        const matches = STUDENT_DIRECTORY.filter(function (row) {
+          return row[2].toLowerCase().indexOf(q) !== -1 || row[0].indexOf(q) !== -1;
+        }).slice(0, 8);
+
+        if (!matches.length) {
+          suggestBox.classList.add('hidden');
+          suggestBox.innerHTML = '';
+          return;
+        }
+        // If exact name match, auto-fill immediately
+        const exact = matches.find(function (row) { return row[2].toLowerCase() === q; });
+        if (exact) {
+          applyDirectoryMatch(exact, 'name');
+          suggestBox.classList.add('hidden');
+          return;
+        }
+        suggestBox.innerHTML = '';
+        matches.forEach(function (row) {
+          const item = document.createElement('button');
+          item.type = 'button';
+          item.className = 'w-full px-4 py-2.5 text-left hover:bg-teal-50 flex items-center justify-between gap-2 text-xs transition';
+          item.innerHTML = '<span class="font-semibold text-[#1d1d1f]">' + row[2] + '</span><span class="font-mono text-[11px] text-teal-700 shrink-0">Roll ' + row[0] + ' • ' + row[1] + '</span>';
+          item.addEventListener('click', function () {
+            nameInputEl.value = row[2];
+            applyDirectoryMatch(row, 'name');
+            suggestBox.classList.add('hidden');
+          });
+          suggestBox.appendChild(item);
+        });
+        suggestBox.classList.remove('hidden');
+      });
+
+      document.addEventListener('click', function (e) {
+        if (!suggestBox.contains(e.target) && e.target !== nameInputEl) {
+          suggestBox.classList.add('hidden');
+        }
+      });
+
       ['inputName', 'inputRoll', 'inputUnivReg', 'inputWhatsapp', 'inputBankingName'].forEach(function (id) {
         document.getElementById(id).addEventListener('input', updateFormReadiness);
       });
@@ -1294,6 +1454,7 @@
         document.getElementById('gwUpiIdText').textContent = upi;
         document.getElementById('gwUpiIdText2').textContent = upi;
         document.getElementById('gwPhoneCopyText').textContent = phone;
+        document.getElementById('gwManualAmountText').textContent = '₹' + amt;
         document.getElementById('gwBankPayeeLabel').textContent = (config.payeeName || DEFAULT_CONFIG.payeeName) + ' • ' + (config.bankLabel || DEFAULT_CONFIG.bankLabel);
         document.getElementById('verifyAmount').textContent = '₹' + amt;
       }
@@ -1476,21 +1637,7 @@
         proceedToVerification('UPI QR');
       });
 
-      document.querySelectorAll('.upi-app-launch').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          const appName = btn.getAttribute('data-upiapp') || 'UPI App';
-          const scheme = btn.getAttribute('data-scheme') || 'upi://pay';
-          state.paymentMode = appName;
-          const upiParams = buildUpiQueryParams();
-          const phone = (config.upiId || DEFAULT_CONFIG.upiId).split('@')[0] || '6361936854';
-          copyToClipboard(phone, 'Opened ' + appName + ' & copied ' + phone + ' as backup!');
-          document.getElementById('upiAppStatusBox').classList.remove('hidden');
-          document.getElementById('upiAppStatusText').textContent = 'Launching ' + appName + ' for ₹' + getAmount() + '...';
-          try {
-            window.location.href = scheme + '?' + upiParams;
-          } catch (e) {}
-        });
-      });
+
 
       document.getElementById('confirmAppPaidBtn').addEventListener('click', function () {
         proceedToVerification(state.paymentMode || 'UPI App');
@@ -1518,6 +1665,17 @@
           document.getElementById('inputTxnId').focus();
         }
       });
+
+      async function computeFileSha256(file) {
+        try {
+          if (window.crypto && window.crypto.subtle && file.arrayBuffer) {
+            const buf = await file.arrayBuffer();
+            const hashBuf = await window.crypto.subtle.digest('SHA-256', buf);
+            return Array.from(new Uint8Array(hashBuf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+          }
+        } catch (e) {}
+        return String(file.size) + '_' + String(file.lastModified || 0);
+      }
 
       function compressImageForCloud(dataUrl, cb) {
         try {
@@ -1564,6 +1722,9 @@
           return;
         }
         err.classList.add('hidden');
+        computeFileSha256(file).then(function (hashHex) {
+          state.screenshotHash = hashHex || '';
+        });
         const reader = new FileReader();
         reader.onload = function (ev) {
           const rawDataUrl = ev.target.result;
@@ -1614,6 +1775,10 @@
         const hasPayee = payeeTokens.length > 0 && (lower.indexOf('sumukh') !== -1 || payeeTokens.every(function (t) { return lower.indexOf(t) !== -1; }));
         const hasBankLast4 = accLast4 && lower.indexOf(accLast4) !== -1 && (lower.indexOf('sbi') !== -1 || lower.indexOf('state bank') !== -1);
         state.ocrAccountOk = hasUpiExact || hasPhone || hasPayee || hasBankLast4;
+
+        const all12 = raw.match(/\b\d{12}\b/g) || [];
+        const allT = raw.match(/\bT\d{14,22}\b/gi) || [];
+        state.ocrDetectedTxns = Array.from(new Set(all12.concat(allT).map(function (x) { return x.toLowerCase().replace(/[^a-z0-9]/g, ''); })));
 
         const enteredTxn = document.getElementById('inputTxnId').value.trim();
         if (!enteredTxn) {
@@ -1780,23 +1945,49 @@
         }
 
         const normSubmittedTxn = txnId.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const candidateTxns = Array.from(new Set([normSubmittedTxn].concat(state.ocrDetectedTxns || []))).filter(Boolean);
+        const imgHash = state.screenshotHash || '';
         const existing = loadStorage('hepb_records_v1', []);
+
         let duplicateTxn = existing.some(function (r) {
-          return r.txnId && r.txnId.toLowerCase().replace(/[^a-z0-9]/g, '') === normSubmittedTxn;
+          const rTxn = r.txnId ? r.txnId.toLowerCase().replace(/[^a-z0-9]/g, '') : '';
+          return rTxn && candidateTxns.indexOf(rTxn) !== -1;
         });
+        let duplicateScreenshot = Boolean(imgHash) && existing.some(function (r) {
+          return r.screenshotHash && r.screenshotHash === imgHash;
+        });
+
         const submitBtn = document.getElementById('completeRegistrationBtn');
-        if (cloudConnected && db && !duplicateTxn) {
+        if (cloudConnected && db && !duplicateTxn && !duplicateScreenshot) {
           try {
             submitBtn.disabled = true;
-            const snap = await db.collection('hepb_registrations').where('normTxnId', '==', normSubmittedTxn).limit(1).get();
-            if (!snap.empty) duplicateTxn = true;
+            // 1. Check O(1) lock doc + query for submitted & OCR-detected Transaction IDs
+            for (let k = 0; k < candidateTxns.length; k++) {
+              const tKey = candidateTxns[k];
+              const lockDoc = await db.collection('hepb_used_txns').doc(tKey).get();
+              if (lockDoc.exists) { duplicateTxn = true; break; }
+              const qSnap = await db.collection('hepb_registrations').where('normTxnId', '==', tKey).limit(1).get();
+              if (!qSnap.empty) { duplicateTxn = true; break; }
+            }
+            // 2. Check screenshot SHA-256 fingerprint globally
+            if (!duplicateTxn && imgHash) {
+              const hashLock = await db.collection('hepb_used_hashes').doc(imgHash).get();
+              if (hashLock.exists) duplicateScreenshot = true;
+            }
           } catch (err) {}
           submitBtn.disabled = false;
         }
+
+        if (duplicateScreenshot) {
+          document.getElementById('errScreenshot').textContent = 'This payment screenshot has already been used for another student registration.';
+          document.getElementById('errScreenshot').classList.remove('hidden');
+          showToast('Duplicate screenshot blocked! Each student needs a separate payment.', 'error');
+          return;
+        }
         if (duplicateTxn) {
-          document.getElementById('errTxnId').textContent = 'This Transaction ID has already been used.';
+          document.getElementById('errTxnId').textContent = 'This Transaction ID / UTR has already been used for another registration.';
           document.getElementById('errTxnId').classList.remove('hidden');
-          showToast('Duplicate Transaction ID detected!', 'error');
+          showToast('Duplicate Transaction ID blocked! Each student needs a unique UTR.', 'error');
           return;
         }
 
@@ -1822,6 +2013,7 @@
           paymentMode: state.paymentMode,
           txnId: txnId,
           normTxnId: normSubmittedTxn,
+          screenshotHash: imgHash,
           status: 'Verified',
           ocrVerified: true,
           doses: {
@@ -1849,6 +2041,10 @@
           try {
             submitBtn.disabled = true;
             await db.collection('hepb_registrations').doc(receipt.receiptId).set(receipt);
+            await db.collection('hepb_used_txns').doc(normSubmittedTxn).set({ receiptId: receipt.receiptId, rollNo: receipt.rollNo, name: receipt.name, createdAtMs: receipt.createdAtMs });
+            if (imgHash) {
+              await db.collection('hepb_used_hashes').doc(imgHash).set({ receiptId: receipt.receiptId, rollNo: receipt.rollNo, createdAtMs: receipt.createdAtMs });
+            }
             showToast('Synced live with Organizer Admin Portal!', 'success');
           } catch (fbErr) {
             showToast('Saved locally (cloud retry needed).', 'info');
