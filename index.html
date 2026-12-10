@@ -1170,17 +1170,34 @@
         try {
           if (!window.firebase.apps.length) window.firebase.initializeApp(fbCfg);
           db = window.firebase.firestore();
+          try {
+            db.settings({ experimentalAutoDetectLongPolling: true, merge: true });
+          } catch (settingsErr) {}
           cloudConnected = true;
           if (badge) {
             badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold';
             badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span><span>Live Sync On</span>';
           }
-          db.collection('hepb_config').doc('drive').onSnapshot(function (doc) {
-            if (doc.exists && doc.data()) {
-              config = Object.assign({}, DEFAULT_CONFIG, doc.data());
-              saveStorage('hepb_config_v3', config);
-              applyConfigToUI();
+          function applyRemoteDriveConfig(data) {
+            if (!data) return;
+            config = Object.assign({}, DEFAULT_CONFIG, data);
+            saveStorage('hepb_config_v3', config);
+            applyConfigToUI();
+            const gwModal = document.getElementById('paymentGatewayModal');
+            if (gwModal && !gwModal.classList.contains('hidden')) {
+              renderUpiQr();
             }
+          }
+          const cfgRef = db.collection('hepb_config').doc('drive');
+          cfgRef.get({ source: 'server' }).then(function (doc) {
+            if (doc.exists) applyRemoteDriveConfig(doc.data());
+          }).catch(function () {
+            cfgRef.get().then(function (doc) {
+              if (doc.exists) applyRemoteDriveConfig(doc.data());
+            }).catch(function () {});
+          });
+          cfgRef.onSnapshot(function (doc) {
+            if (doc.exists) applyRemoteDriveConfig(doc.data());
           }, function () {});
         } catch (e) {
           cloudConnected = false;
@@ -1483,7 +1500,7 @@
       }
 
       function applyConfigToUI() {
-        config = loadStorage('hepb_config_v3', DEFAULT_CONFIG);
+        // Keep live in-memory config from Firebase (never overwrite with stale/blocked iOS localStorage)
         const perDose = Math.max(1, Number(config.feePerDose || 77));
         const amt = perDose * 3;
         const upi = config.upiId || DEFAULT_CONFIG.upiId;
