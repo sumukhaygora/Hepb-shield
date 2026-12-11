@@ -117,6 +117,28 @@
 
     <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
 
+      <!-- Batch Section Switcher (ARISTEONS vs YUGANTHARA) -->
+      <section class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Active Batch Section</div>
+          <div id="activeBatchDesc" class="text-sm font-bold text-slate-900 mt-0.5">Viewing ARISTEONS Batch Only</div>
+        </div>
+        <div class="inline-flex flex-wrap items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button type="button" data-batchtab="ARISTEONS" class="batch-tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold bg-teal-600 text-white shadow-sm transition">
+            <span>ARISTEONS</span>
+            <span id="batchCountAristeons" class="px-1.5 py-0.5 rounded-full bg-white/20 text-[11px]">0</span>
+          </button>
+          <button type="button" data-batchtab="YUGANTHARA" class="batch-tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold text-slate-600 hover:text-indigo-700 transition">
+            <span>YUGANTHARA</span>
+            <span id="batchCountYuganthara" class="px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[11px]">0</span>
+          </button>
+          <button type="button" data-batchtab="ALL" class="batch-tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition">
+            <span>All Batches</span>
+            <span id="batchCountAll" class="px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px]">0</span>
+          </button>
+        </div>
+      </section>
+
       <!-- KPI Summary Cards -->
       <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
@@ -403,9 +425,52 @@
 
       <!-- TAB 2: PAYMENT & UPI SETUP -->
       <section id="tabSettings" class="admin-tab-panel hidden animate-fade-up grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 3-QR Live Switcher Card -->
+        <div class="lg:col-span-12 bg-white rounded-3xl border-2 border-teal-200 p-5 sm:p-6 shadow-lg shadow-teal-900/5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-teal-50 border border-teal-200 text-teal-700 text-[10px] font-extrabold uppercase tracking-wider">1-Tap Live Switcher</span>
+              <h2 class="mt-1 text-base sm:text-lg font-extrabold text-slate-900">Active Website Payment QR (3 Accounts Ready)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Tap any account below to switch the live QR code on both ARISTEONS &amp; YUGANTHARA registration portals instantly. OCR verification stays active for all 3 accounts.</p>
+            </div>
+            <span id="activeQrBannerPill" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-center">Live: QR 2 • Janatha Seva</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <button type="button" data-qrid="qr1" class="qr-preset-btn text-left p-4 rounded-2xl border border-slate-200 bg-slate-50/70 hover:border-teal-400 transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">QR 1 • Primary SBI</span>
+                <span class="qr-live-tag hidden px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">Active Live</span>
+              </div>
+              <div class="mt-1.5 text-sm font-extrabold text-slate-900">Sumukh Y Gora</div>
+              <div class="text-xs font-mono font-bold text-teal-700 mt-0.5">6361936854@ybl</div>
+              <div class="text-[11px] text-slate-500 mt-1">State Bank of India - 2078</div>
+            </button>
+
+            <button type="button" data-qrid="qr2" class="qr-preset-btn text-left p-4 rounded-2xl border-2 border-teal-600 bg-teal-50/60 transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-teal-700">QR 2 • Janatha Seva</span>
+                <span class="qr-live-tag px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">Active Live</span>
+              </div>
+              <div class="mt-1.5 text-sm font-extrabold text-slate-900">Sumukh Y Gora</div>
+              <div class="text-xs font-mono font-bold text-teal-700 mt-0.5">6361936854-2@ybl</div>
+              <div class="text-[11px] text-slate-500 mt-1">Janatha Seva Cooperative Bank Ltd</div>
+            </button>
+
+            <button type="button" data-qrid="qr3" class="qr-preset-btn text-left p-4 rounded-2xl border border-slate-200 bg-slate-50/70 hover:border-indigo-400 transition">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-600">QR 3 • GPay / Axis</span>
+                <span class="qr-live-tag hidden px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold">Active Live</span>
+              </div>
+              <div class="mt-1.5 text-sm font-extrabold text-slate-900">Poojith Reddy</div>
+              <div class="text-xs font-mono font-bold text-indigo-700 mt-0.5">poojithrm3@okaxis</div>
+              <div class="text-[11px] text-slate-500 mt-1">Google Pay / Axis Bank UPI</div>
+            </button>
+          </div>
+        </div>
+
         <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 shadow-lg shadow-slate-200/40">
           <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Drive &amp; Payment Gateway Configuration</h2>
-          <p class="text-xs sm:text-sm text-slate-500 mt-1">Changes saved here update the live UPI QR code and fee inside the Student Registration app.</p>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">Changes saved here update the live UPI QR code and fee inside both Student Registration portals.</p>
 
           <form id="adminSettingsForm" class="mt-5 space-y-4">
             <div>
@@ -643,9 +708,11 @@
 
       const DEFAULT_CONFIG = {
         driveTitle: 'HepB Shield Drive',
+        activeQrId: 'qr2',
         payeeName: 'Sumukh Y Gora',
-        upiId: '6361936854@ybl',
-        bankLabel: 'State Bank of India - 2078',
+        upiId: '6361936854-2@ybl',
+        qrUpiId: '6361936854-2@ibl',
+        bankLabel: 'Janatha Seva Cooperative Bank Ltd',
         accountLast4: '2078',
         feePerDose: 77,
         orgWhatsapp: '6361936854',
@@ -727,14 +794,65 @@
         db.collection('hepb_registrations').doc(receiptId).delete().catch(function () {});
       }
 
+      const PAYMENT_ACCOUNTS = {
+        qr1: { id: 'qr1', shortLabel: 'QR 1 • SBI (Sumukh)', payeeName: 'Sumukh Y Gora', upiId: '6361936854@ybl', qrUpiId: '6361936854@ybl', bankLabel: 'State Bank of India - 2078', accountLast4: '2078' },
+        qr2: { id: 'qr2', shortLabel: 'QR 2 • Janatha Seva (Sumukh)', payeeName: 'Sumukh Y Gora', upiId: '6361936854-2@ybl', qrUpiId: '6361936854-2@ibl', bankLabel: 'Janatha Seva Cooperative Bank Ltd', accountLast4: '' },
+        qr3: { id: 'qr3', shortLabel: 'QR 3 • Poojith Reddy (GPay)', payeeName: 'Poojith Reddy', upiId: 'poojithrm3@okaxis', qrUpiId: 'poojithrm3@okaxis', bankLabel: 'Poojith Reddy • Google Pay / Axis UPI', accountLast4: '' }
+      };
+
+      function updateQrPresetCardsUI() {
+        const curUpi = (config.upiId || '').toLowerCase().trim();
+        let activeId = config.activeQrId || '';
+        if (!PAYMENT_ACCOUNTS[activeId]) {
+          Object.keys(PAYMENT_ACCOUNTS).forEach(function (k) {
+            const acc = PAYMENT_ACCOUNTS[k];
+            if (acc.upiId.toLowerCase() === curUpi || acc.qrUpiId.toLowerCase() === curUpi) activeId = k;
+          });
+        }
+        document.querySelectorAll('.qr-preset-btn').forEach(function (btn) {
+          const id = btn.getAttribute('data-qrid');
+          const isSel = id === activeId;
+          btn.className = isSel
+            ? 'qr-preset-btn text-left p-4 rounded-2xl border-2 border-teal-600 bg-teal-50/70 shadow-sm transition'
+            : 'qr-preset-btn text-left p-4 rounded-2xl border border-slate-200 bg-slate-50/70 hover:border-teal-400 transition';
+          const tag = btn.querySelector('.qr-live-tag');
+          if (tag) tag.classList.toggle('hidden', !isSel);
+        });
+        const pill = document.getElementById('activeQrBannerPill');
+        if (pill) {
+          pill.textContent = 'Live: ' + (PAYMENT_ACCOUNTS[activeId] ? PAYMENT_ACCOUNTS[activeId].shortLabel : (config.payeeName + ' (' + config.upiId + ')'));
+        }
+      }
+
+      document.querySelectorAll('.qr-preset-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const id = btn.getAttribute('data-qrid');
+          const acc = PAYMENT_ACCOUNTS[id];
+          if (!acc) return;
+          config.activeQrId = acc.id;
+          config.payeeName = acc.payeeName;
+          config.upiId = acc.upiId;
+          config.qrUpiId = acc.qrUpiId;
+          config.bankLabel = acc.bankLabel;
+          config.accountLast4 = acc.accountLast4;
+          saveStorage('hepb_config_v3', config);
+          syncConfigToCloud(config);
+          syncSettingsForm();
+          updateQrPresetCardsUI();
+          showToast('Switched live website QR to ' + acc.shortLabel + '!', 'success');
+        });
+      });
+
       function syncConfigToCloud(cfg) {
         if (!cloudConnected || !db || !cfg) return;
         const publicCfg = {
+          activeQrId: cfg.activeQrId || 'qr2',
           driveTitle: cfg.driveTitle,
           payeeName: cfg.payeeName,
           upiId: cfg.upiId,
-          bankLabel: cfg.bankLabel || 'State Bank of India - 2078',
-          accountLast4: cfg.accountLast4 || '2078',
+          qrUpiId: cfg.qrUpiId || cfg.upiId,
+          bankLabel: cfg.bankLabel || 'Janatha Seva Cooperative Bank Ltd',
+          accountLast4: cfg.accountLast4 || '',
           feePerDose: cfg.feePerDose,
           orgWhatsapp: cfg.orgWhatsapp
         };
@@ -757,6 +875,14 @@
           updateCloudBadges(true);
 
           if (unsubscribeCloud) unsubscribeCloud();
+          db.collection('hepb_config').doc('drive').get().then(function (doc) {
+            if (doc.exists && doc.data()) {
+              config = Object.assign({}, config, doc.data());
+              saveStorage('hepb_config_v3', config);
+              syncSettingsForm();
+              updateQrPresetCardsUI();
+            }
+          }).catch(function () {});
           unsubscribeCloud = db.collection('hepb_registrations').orderBy('createdAtMs', 'desc').onSnapshot(function (snapshot) {
             const cloudList = [];
             snapshot.forEach(function (doc) {
@@ -858,14 +984,77 @@
         return Boolean(d.dose0.taken || d.dose1.taken || d.dose6.taken || (r && r.vaccinated));
       }
 
+      let activeBatch = 'ARISTEONS';
+
+      function getRecordBatch(r) {
+        if (!r) return 'ARISTEONS';
+        if (String(r.batch || '').toUpperCase() === 'YUGANTHARA'
+          || String(r.receiptId || '').toUpperCase().indexOf('YUG-') === 0
+          || String(r.vaccinePassId || '').toUpperCase().indexOf('YUG-') === 0) {
+          return 'YUGANTHARA';
+        }
+        return 'ARISTEONS';
+      }
+
+      function getBatchRecords() {
+        if (activeBatch === 'ALL') return records;
+        return records.filter(function (r) { return getRecordBatch(r) === activeBatch; });
+      }
+
+      function setActiveBatch(batchKey) {
+        activeBatch = batchKey || 'ARISTEONS';
+        document.querySelectorAll('.batch-tab-btn').forEach(function (btn) {
+          const k = btn.getAttribute('data-batchtab');
+          const active = k === activeBatch;
+          if (k === 'ARISTEONS') {
+            btn.className = active
+              ? 'batch-tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold bg-teal-600 text-white shadow-sm transition'
+              : 'batch-tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold text-slate-600 hover:text-teal-700 transition';
+          } else if (k === 'YUGANTHARA') {
+            btn.className = active
+              ? 'batch-tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition'
+              : 'batch-tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold text-slate-600 hover:text-indigo-700 transition';
+          } else {
+            btn.className = active
+              ? 'batch-tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold bg-slate-900 text-white shadow-sm transition'
+              : 'batch-tab-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition';
+          }
+        });
+        const desc = document.getElementById('activeBatchDesc');
+        if (desc) {
+          desc.textContent = activeBatch === 'ALL'
+            ? 'Viewing All Batches Combined (ARISTEONS + YUGANTHARA)'
+            : 'Viewing ' + activeBatch + ' Batch Only';
+        }
+        renderKpis();
+        renderTable();
+        if (typeof renderRecentVaxList === 'function') renderRecentVaxList();
+      }
+
+      document.querySelectorAll('.batch-tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setActiveBatch(btn.getAttribute('data-batchtab'));
+        });
+      });
+
       function renderKpis() {
-        const total = records.length;
-        const verified = records.filter(function (r) { return r.status === 'Verified'; }).length;
-        const pending = records.filter(function (r) { return !r.status || r.status === 'Pending'; }).length;
-        const vaccinated = records.filter(function (r) { return hasAnyDoseTaken(r); }).length;
+        const ariCount = records.filter(function (r) { return getRecordBatch(r) === 'ARISTEONS'; }).length;
+        const yugCount = records.filter(function (r) { return getRecordBatch(r) === 'YUGANTHARA'; }).length;
+        const bAri = document.getElementById('batchCountAristeons');
+        const bYug = document.getElementById('batchCountYuganthara');
+        const bAll = document.getElementById('batchCountAll');
+        if (bAri) bAri.textContent = String(ariCount);
+        if (bYug) bYug.textContent = String(yugCount);
+        if (bAll) bAll.textContent = String(records.length);
+
+        const scoped = getBatchRecords();
+        const total = scoped.length;
+        const verified = scoped.filter(function (r) { return r.status === 'Verified'; }).length;
+        const pending = scoped.filter(function (r) { return !r.status || r.status === 'Pending'; }).length;
+        const vaccinated = scoped.filter(function (r) { return hasAnyDoseTaken(r); }).length;
         const pct = total > 0 ? Math.round((vaccinated / total) * 100) : 0;
-        const totalAmt = records.reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0);
-        const verifiedAmt = records.filter(function (r) { return r.status === 'Verified'; }).reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0);
+        const totalAmt = scoped.reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0);
+        const verifiedAmt = scoped.filter(function (r) { return r.status === 'Verified'; }).reduce(function (s, r) { return s + (Number(r.amount) || 0); }, 0);
 
         document.getElementById('kpiTotal').textContent = String(total);
         document.getElementById('kpiVerified').textContent = String(verified);
@@ -883,7 +1072,7 @@
         const tbody = document.getElementById('recordsTableBody');
         const empty = document.getElementById('emptyStateBox');
 
-        const filtered = records.filter(function (r) {
+        const filtered = getBatchRecords().filter(function (r) {
           const rStatus = r.status || 'Pending';
           if (st !== 'ALL' && rStatus !== st) return false;
           const dm = getDosesMap(r);
@@ -916,7 +1105,7 @@
           tr.className = 'hover:bg-teal-50/30 transition';
           tr.innerHTML =
             '<td class="py-3.5 px-4">'
-              + '<div class="font-bold text-slate-900">' + escapeHtml(r.name) + '</div>'
+              + '<div class="flex items-center gap-1.5 flex-wrap"><span class="font-bold text-slate-900">' + escapeHtml(r.name) + '</span><span class="px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ' + (getRecordBatch(r) === 'YUGANTHARA' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-teal-50 text-teal-700 border border-teal-200') + '">' + getRecordBatch(r) + '</span></div>'
               + '<div class="text-[11px] text-slate-500">+91 ' + escapeHtml(r.whatsapp) + ' • ' + escapeHtml(r.timestamp || '') + '</div>'
             + '</td>'
             + '<td class="py-3.5 px-4">'
@@ -930,6 +1119,7 @@
             + '<td class="py-3.5 px-4">'
               + '<div class="font-mono text-xs font-bold text-slate-800">' + escapeHtml(r.txnId) + '</div>'
               + (r.bankingName ? '<div class="text-[11px] text-teal-700 font-semibold mt-0.5">UPI Name: ' + escapeHtml(r.bankingName) + '</div>' : '')
+              + (r.paidToAccount ? '<div class="text-[10px] text-indigo-700 font-bold mt-0.5">Paid To: ' + escapeHtml(r.paidToAccount) + '</div>' : '')
               + '<button type="button" data-proof-idx="' + origIdx + '" class="view-proof-btn mt-0.5 text-[11px] font-bold text-sky-600 hover:text-sky-800 underline">View Proof</button>'
             + '</td>'
             + '<td class="py-3.5 px-4">'
@@ -1148,7 +1338,8 @@
         if (!box) return;
         box.innerHTML = '';
         const amt = Number(config.feePerDose || 77).toFixed(2);
-        const uri = 'upi://pay?pa=' + encodeURIComponent(config.upiId || DEFAULT_CONFIG.upiId)
+        updateQrPresetCardsUI();
+        const uri = 'upi://pay?pa=' + encodeURIComponent(config.qrUpiId || config.upiId || DEFAULT_CONFIG.upiId)
           + '&pn=' + encodeURIComponent(config.payeeName || DEFAULT_CONFIG.payeeName)
           + '&am=' + encodeURIComponent(amt) + '&cu=INR';
         document.getElementById('previewPayeeLabel').textContent = config.payeeName || DEFAULT_CONFIG.payeeName;
@@ -1227,7 +1418,7 @@
 
       function generateDoseVaccinatedPdf(selectedDose) {
         const doseKey = selectedDose || 'dose0';
-        const list = records.filter(function (r) {
+        const list = getBatchRecords().filter(function (r) {
           const dm = getDosesMap(r);
           if (doseKey === 'ALL') return hasAnyDoseTaken(r);
           return Boolean(dm[doseKey] && dm[doseKey].taken);
@@ -1259,7 +1450,7 @@
           doc.setTextColor(255, 255, 255);
           doc.setFont('helvetica', 'bold');
           doc.setFontSize(16);
-          doc.text((config.driveTitle || 'HepB Shield Drive') + ' — Vaccinated Students Official Register', 12, 12);
+          doc.text((activeBatch === 'ALL' ? 'ARISTEONS & YUGANTHARA' : activeBatch) + ' • HepB Shield — Vaccinated Students Official Register', 12, 12);
 
           doc.setFont('helvetica', 'normal');
           doc.setFontSize(9.5);
@@ -1336,7 +1527,7 @@
         doc.text('Verified Organizer Signature: ____________________________', pageW - 12, footY, { align: 'right' });
 
         const slug = doseKey.replace(/[^a-zA-Z0-9]+/g, '_');
-        doc.save('HepB_Vaccinated_Students_' + slug + '.pdf');
+        doc.save('HepB_' + activeBatch + '_Vaccinated_' + slug + '.pdf');
         showToast('Downloaded Vaccinated Students PDF (' + list.length + ' students)!', 'success');
       }
 
@@ -1348,24 +1539,27 @@
       });
 
       document.getElementById('exportCsvBtn').addEventListener('click', function () {
-        if (!records.length) { showToast('No registrations to export.', 'info'); return; }
-        const header = ['Receipt ID', 'Vaccine Pass ID', 'Timestamp', 'Name', 'Banking / UPI Payer Name', 'Roll No', 'Univ Reg No', 'WhatsApp', 'Dose', 'Amount', 'Payment Mode', 'Transaction ID', 'Payment Status', 'Vaccinated', 'Vaccinated At', 'Vaccine Batch', 'Notes'];
+        const scoped = getBatchRecords();
+        if (!scoped.length) { showToast('No registrations in ' + activeBatch + ' to export.', 'info'); return; }
+        const header = ['Batch', 'Receipt ID', 'Vaccine Pass ID', 'Timestamp', 'Name', 'Banking / UPI Payer Name', 'Roll No', 'Univ Reg No', 'WhatsApp', 'Dose', 'Amount', 'Payment Mode', 'Paid To Account', 'Transaction ID', 'Payment Status', 'Dose 0', 'Dose 1', 'Dose 6', 'Vaccinated', 'Vaccinated At', 'Vaccine Batch', 'Notes'];
         const lines = [header.join(',')];
-        records.forEach(function (r) {
-          const vals = [r.receiptId, r.vaccinePassId || '', r.timestamp, r.name, r.bankingName || r.name, r.rollNo, r.univRegNo, '+91' + r.whatsapp, r.dose, r.amount, r.paymentMode, r.txnId, r.status || 'Pending', r.vaccinated ? 'YES' : 'NO', r.vaccinatedAt || '', r.vaccineBatch || '', r.vaccinatedNotes || ''];
+        scoped.forEach(function (r) {
+          const dm = getDosesMap(r);
+          const vals = [getRecordBatch(r), r.receiptId, r.vaccinePassId || '', r.timestamp, r.name, r.bankingName || r.name, r.rollNo, r.univRegNo, '+91' + r.whatsapp, r.dose, r.amount, r.paymentMode, r.paidToAccount || '', r.txnId, r.status || 'Pending', dm.dose0.taken ? 'YES' : 'NO', dm.dose1.taken ? 'YES' : 'NO', dm.dose6.taken ? 'YES' : 'NO', hasAnyDoseTaken(r) ? 'YES' : 'NO', r.vaccinatedAt || '', r.vaccineBatch || '', r.vaccinatedNotes || ''];
           lines.push(vals.map(function (v) { return '"' + String(v || '').replace(/"/g, '""') + '"'; }).join(','));
         });
-        downloadFile(lines.join('\n'), 'HepB_Registrations.csv', 'text/csv;charset=utf-8;');
-        showToast('Exported CSV spreadsheet!', 'success');
+        downloadFile(lines.join('\n'), 'HepB_' + activeBatch + '_Registrations.csv', 'text/csv;charset=utf-8;');
+        showToast('Exported ' + activeBatch + ' CSV spreadsheet!', 'success');
       });
 
       document.getElementById('exportVcfBtn').addEventListener('click', function () {
-        if (!records.length) { showToast('No contacts to export.', 'info'); return; }
-        const vcards = records.map(function (r) {
-          return 'BEGIN:VCARD\nVERSION:3.0\nFN:HepB - ' + r.name + ' (Roll ' + r.rollNo + ')\nTEL;TYPE=CELL:+91' + String(r.whatsapp || '').replace(/\D/g, '') + '\nNOTE:Univ Reg ' + r.univRegNo + ' | ' + r.dose + '\nEND:VCARD';
+        const scoped = getBatchRecords();
+        if (!scoped.length) { showToast('No contacts in ' + activeBatch + ' to export.', 'info'); return; }
+        const vcards = scoped.map(function (r) {
+          return 'BEGIN:VCARD\nVERSION:3.0\nFN:HepB ' + getRecordBatch(r) + ' - ' + r.name + ' (Roll ' + r.rollNo + ')\nTEL;TYPE=CELL:+91' + String(r.whatsapp || '').replace(/\D/g, '') + '\nNOTE:Batch ' + getRecordBatch(r) + ' | Univ Reg ' + r.univRegNo + ' | ' + r.dose + '\nEND:VCARD';
         }).join('\n');
-        downloadFile(vcards, 'HepB_WhatsApp_Contacts.vcf', 'text/vcard;charset=utf-8;');
-        showToast('Exported WhatsApp .VCF contacts!', 'success');
+        downloadFile(vcards, 'HepB_' + activeBatch + '_WhatsApp_Contacts.vcf', 'text/vcard;charset=utf-8;');
+        showToast('Exported ' + activeBatch + ' WhatsApp .VCF contacts!', 'success');
       });
 
       document.getElementById('exportJsonBtn').addEventListener('click', function () {
