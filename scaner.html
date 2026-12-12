@@ -9,6 +9,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <style>
     html {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
@@ -50,15 +51,22 @@
       <div>
         <div class="text-xs font-bold uppercase tracking-wider text-teal-700">Vaccination Desk</div>
         <h1 class="mt-1 text-2xl font-bold text-[#1d1d1f]">HepB Shield QR Scanner</h1>
-        <p class="text-xs sm:text-sm text-[#6e6e73] mt-1">Connected live to your Admin Portal. Scan student QR passes and mark Dose 0, Dose 1, or Dose 6.</p>
+        <p class="text-xs sm:text-sm text-[#6e6e73] mt-1">Unified scanner for ARISTEONS, YUGANTHARA &amp; KRENOVIANTZ. Marked doses automatically sync to each student's batch in the Admin Portal.</p>
       </div>
       <form id="pinLoginForm" class="space-y-3 text-left">
-        <label for="pinInput" class="block text-xs font-semibold text-[#1d1d1f]">Desk PIN</label>
-        <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="Default PIN: 2026"
-          class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-[#f5f5f7] focus:bg-white text-center text-lg font-mono font-bold tracking-[0.35em] focus:outline-none focus:ring-2 focus:ring-teal-500/25 focus:border-teal-600" />
-        <p id="pinError" class="hidden text-xs font-semibold text-rose-600 text-center">Incorrect PIN. Try 2026.</p>
-        <button type="submit" class="w-full py-3.5 px-5 rounded-full bg-[#1d1d1f] hover:bg-black text-white font-semibold text-sm shadow-sm transition">
-          Open Desk Scanner
+        <div>
+          <label for="authEmailInput" class="block text-xs font-semibold text-[#1d1d1f] mb-1">Organizer Email</label>
+          <input id="authEmailInput" type="email" required autocomplete="email" placeholder="organizer@example.com"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-[#f5f5f7] focus:bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500/25 focus:border-teal-600 transition" />
+        </div>
+        <div>
+          <label for="authPassInput" class="block text-xs font-semibold text-[#1d1d1f] mb-1">Password</label>
+          <input id="authPassInput" type="password" required autocomplete="current-password" placeholder="Enter organizer password"
+            class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-[#f5f5f7] focus:bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500/25 focus:border-teal-600 transition" />
+        </div>
+        <p id="pinError" class="hidden text-xs font-semibold text-rose-600 text-center"></p>
+        <button id="authSubmitBtn" type="submit" class="w-full py-3.5 px-5 rounded-full bg-[#1d1d1f] hover:bg-black text-white font-semibold text-sm shadow-sm transition">
+          Sign In &amp; Open Scanner
         </button>
       </form>
     </div>
@@ -73,7 +81,7 @@
             <i data-lucide="scan-line" class="w-4 h-4"></i>
           </div>
           <div class="min-w-0">
-            <div class="font-bold text-sm text-[#1d1d1f] truncate">HepB Desk Scanner</div>
+            <div class="font-bold text-sm text-[#1d1d1f] truncate">HepB Unified Scanner <span class="text-[11px] font-semibold text-teal-700">• All 3 Batches</span></div>
           </div>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -182,7 +190,7 @@
           <div id="resultScanCard" class="hidden space-y-4">
             <div class="flex items-start justify-between gap-3 pb-3 border-b border-black/[0.06]">
               <div>
-                <span id="resPassId" class="inline-block font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">VAX-000-000000</span>
+                <div class="flex flex-wrap items-center gap-1.5"><span id="resPassId" class="inline-block font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200">VAX-000-000000</span><span id="resBatchPill" class="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200">ARISTEONS</span></div>
                 <h3 id="resName" class="mt-1.5 text-xl font-bold text-[#1d1d1f]">—</h3>
                 <div id="resSub" class="text-xs text-[#6e6e73] mt-0.5">—</div>
               </div>
@@ -318,6 +326,22 @@
         };
       }
 
+      function getRecordBatch(r) {
+        if (!r) return 'ARISTEONS';
+        const b = String(r.batch || '').toUpperCase();
+        const rid = String(r.receiptId || '').toUpperCase();
+        const pid = String(r.vaccinePassId || '').toUpperCase();
+        if (b === 'KRENOVIANTZ' || rid.indexOf('KRN-') === 0 || pid.indexOf('KRN-') === 0) return 'KRENOVIANTZ';
+        if (b === 'YUGANTHARA' || rid.indexOf('YUG-') === 0 || pid.indexOf('YUG-') === 0) return 'YUGANTHARA';
+        return 'ARISTEONS';
+      }
+
+      function getBatchPillClass(batchName) {
+        if (batchName === 'KRENOVIANTZ') return 'bg-[#f9edf0] text-[#6b1d2f] border-[#e4c6cd]';
+        if (batchName === 'YUGANTHARA') return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+        return 'bg-teal-50 text-teal-700 border-teal-200';
+      }
+
       function initFirebase() {
         const badge = document.getElementById('cloudBadge');
         if (typeof window.firebase === 'undefined' || !DEFAULT_FIREBASE_CONFIG.apiKey) return;
@@ -330,7 +354,10 @@
 
           db.collection('hepb_registrations').orderBy('createdAtMs', 'desc').onSnapshot(function (snap) {
             const list = [];
-            snap.forEach(function (d) { list.push(d.data()); });
+            snap.forEach(function (d) {
+              const row = d.data();
+              if (row) list.push(row);
+            });
             records = list;
             saveStorage('hepb_records_v1', records);
             renderStatsAndFeed();
@@ -343,28 +370,70 @@
 
       function syncRecordToCloud(r) {
         if (!cloudConnected || !db || !r || !r.receiptId) return;
-        db.collection('hepb_registrations').doc(r.receiptId).set(Object.assign({}, r, { updatedAtMs: Date.now() }), { merge: true }).catch(function () {});
+        db.collection('hepb_registrations').doc(r.receiptId).set(Object.assign({}, r, { batch: getRecordBatch(r), updatedAtMs: Date.now() }), { merge: true }).catch(function () {});
       }
 
-      // Login
-      document.getElementById('pinLoginForm').addEventListener('submit', function (e) {
+      // Firebase Organizer Email/Password Login
+      function ensureScannerAuth() {
+        if (typeof window.firebase === 'undefined' || !DEFAULT_FIREBASE_CONFIG.apiKey) return null;
+        if (!window.firebase.apps.length) window.firebase.initializeApp(DEFAULT_FIREBASE_CONFIG);
+        return window.firebase.auth ? window.firebase.auth() : null;
+      }
+
+      const scannerAuth = ensureScannerAuth();
+      if (scannerAuth) {
+        scannerAuth.onAuthStateChanged(function (user) {
+          if (user) {
+            document.getElementById('pinError').classList.add('hidden');
+            document.getElementById('pinLockScreen').classList.add('hidden');
+            document.getElementById('scannerApp').classList.remove('hidden');
+            initFirebase();
+            renderStatsAndFeed();
+          } else {
+            stopCamera();
+            document.getElementById('scannerApp').classList.add('hidden');
+            document.getElementById('pinLockScreen').classList.remove('hidden');
+          }
+        });
+      }
+
+      document.getElementById('pinLoginForm').addEventListener('submit', async function (e) {
         e.preventDefault();
-        config = loadStorage('hepb_config_v3', { adminPin: '2026' });
-        const entered = document.getElementById('pinInput').value.trim();
-        if (entered === String(config.adminPin || '2026')) {
-          document.getElementById('pinError').classList.add('hidden');
-          document.getElementById('pinLockScreen').classList.add('hidden');
-          document.getElementById('scannerApp').classList.remove('hidden');
-          initFirebase();
-          renderStatsAndFeed();
-        } else {
-          document.getElementById('pinError').classList.remove('hidden');
+        const errEl = document.getElementById('pinError');
+        const btn = document.getElementById('authSubmitBtn');
+        const email = document.getElementById('authEmailInput').value.trim();
+        const pass = document.getElementById('authPassInput').value;
+        errEl.classList.add('hidden');
+        const auth = ensureScannerAuth();
+        if (!auth) {
+          errEl.textContent = 'Firebase Auth unavailable. Check internet connection.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        try {
+          if (btn) btn.disabled = true;
+          await auth.signInWithEmailAndPassword(email, pass);
+          showToast('Signed in to Desk Scanner!', 'success');
+        } catch (err) {
+          const code = (err && err.code) || '';
+          if (code === 'auth/operation-not-allowed') {
+            errEl.textContent = 'Enable Email/Password in Firebase Console -> Authentication first.';
+          } else if (code === 'auth/user-not-found' || code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+            errEl.textContent = 'Invalid organizer email or password.';
+          } else {
+            errEl.textContent = (err && err.message) ? err.message : 'Sign-in failed.';
+          }
+          errEl.classList.remove('hidden');
+        } finally {
+          if (btn) btn.disabled = false;
         }
       });
 
       document.getElementById('lockBtn').addEventListener('click', function () {
         stopCamera();
-        document.getElementById('pinInput').value = '';
+        document.getElementById('authPassInput').value = '';
+        const auth = ensureScannerAuth();
+        if (auth) auth.signOut().catch(function () {});
         document.getElementById('scannerApp').classList.add('hidden');
         document.getElementById('pinLockScreen').classList.remove('hidden');
       });
@@ -420,7 +489,7 @@
           card.className = 'rounded-2xl apple-surface p-3.5 flex items-center justify-between gap-2';
           card.innerHTML =
             '<div class="min-w-0">'
-              + '<div class="font-bold text-xs text-[#1d1d1f] truncate">' + escapeHtml(r.name) + ' <span class="text-[#6e6e73]">(Roll ' + escapeHtml(r.rollNo) + ')</span></div>'
+              + '<div class="flex items-center gap-1.5 flex-wrap"><span class="font-bold text-xs text-[#1d1d1f] truncate">' + escapeHtml(r.name) + '</span><span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold border ' + getBatchPillClass(getRecordBatch(r)) + '">' + getRecordBatch(r) + '</span><span class="text-[11px] text-[#6e6e73]">(Roll ' + escapeHtml(r.rollNo) + ')</span></div>'
               + '<div class="text-[11px] text-teal-700 font-semibold mt-0.5">' + escapeHtml(badges) + '</div>'
             + '</div>'
             + '<span class="text-[10px] text-[#6e6e73] shrink-0">' + escapeHtml(r.vaccinatedAt || '') + '</span>';
@@ -436,15 +505,24 @@
 
         let idx = -1;
         if (parsed && (parsed.pid || parsed.id || parsed.r)) {
-          idx = records.findIndex(function (r) {
-            return (parsed.pid && r.vaccinePassId === parsed.pid)
-              || (parsed.id && r.receiptId === parsed.id)
-              || (parsed.r && r.rollNo && r.rollNo.toLowerCase() === String(parsed.r).toLowerCase());
-          });
+          const qrBatch = getRecordBatch({ batch: parsed.b, receiptId: parsed.id, vaccinePassId: parsed.pid });
+          if (parsed.pid) {
+            idx = records.findIndex(function (r) { return r.vaccinePassId === parsed.pid; });
+          }
+          if (idx === -1 && parsed.id) {
+            idx = records.findIndex(function (r) { return r.receiptId === parsed.id; });
+          }
+          if (idx === -1 && parsed.r) {
+            idx = records.findIndex(function (r) {
+              return getRecordBatch(r) === qrBatch && r.rollNo && r.rollNo.toLowerCase() === String(parsed.r).toLowerCase();
+            });
+          }
           if (idx === -1 && parsed.n) {
+            const pfx = qrBatch === 'KRENOVIANTZ' ? 'KRN-' : (qrBatch === 'YUGANTHARA' ? 'YUG-' : '');
             const imported = {
-              receiptId: parsed.id || ('RCPT-' + Date.now().toString().slice(-6)),
-              vaccinePassId: parsed.pid || ('VAX-' + String(parsed.r || '00').toUpperCase() + '-' + Date.now().toString().slice(-6)),
+              receiptId: parsed.id || (pfx + 'RCPT-' + Date.now().toString().slice(-6)),
+              vaccinePassId: parsed.pid || (pfx + 'VAX-' + String(parsed.r || '00').toUpperCase() + '-' + Date.now().toString().slice(-6)),
+              batch: qrBatch,
               createdAtMs: Date.now(),
               timestamp: new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
               name: parsed.n,
@@ -489,6 +567,12 @@
         document.getElementById('emptyScanState').classList.add('hidden');
         document.getElementById('resultScanCard').classList.remove('hidden');
         document.getElementById('resPassId').textContent = r.vaccinePassId || r.receiptId;
+        const bName = getRecordBatch(r);
+        const bPill = document.getElementById('resBatchPill');
+        if (bPill) {
+          bPill.textContent = bName;
+          bPill.className = 'inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ' + getBatchPillClass(bName);
+        }
         document.getElementById('resName').textContent = r.name;
         document.getElementById('resSub').textContent = 'Roll ' + r.rollNo + ' • ' + r.univRegNo + ' • +91 ' + r.whatsapp;
         document.getElementById('resPayPill').textContent = (r.status || 'Verified') + ' • ₹' + (r.amount || 231);
