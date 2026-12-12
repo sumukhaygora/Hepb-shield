@@ -11,6 +11,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <style>
     html {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -65,16 +66,23 @@
           <p class="text-xs sm:text-sm text-slate-500 mt-1">Manage UPI payment settings, verify student proofs, and export vaccination lists.</p>
         </div>
         <form id="pinLoginForm" class="space-y-3 text-left">
-          <label for="pinInput" class="block text-xs font-bold uppercase tracking-wide text-slate-600">Enter Admin PIN</label>
-          <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="Default PIN: 2026"
-            class="w-full px-4 py-3 rounded-xl border border-slate-300 text-center text-lg font-mono font-bold tracking-[0.35em] focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-500" />
-          <p id="pinError" class="hidden text-xs font-semibold text-rose-600 text-center">Incorrect PIN. Try 2026 (or your custom PIN).</p>
-          <button type="submit" class="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 hover:from-emerald-500 hover:to-sky-500 text-white font-bold text-sm shadow-lg shadow-teal-600/25 transition">
-            <i data-lucide="unlock" class="w-4 h-4"></i>
-            <span>Unlock Admin Dashboard</span>
+          <div>
+            <label for="authEmailInput" class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1">Organizer Email</label>
+            <input id="authEmailInput" type="email" required autocomplete="email" placeholder="organizer@example.com"
+              class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition" />
+          </div>
+          <div>
+            <label for="authPassInput" class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1">Password</label>
+            <input id="authPassInput" type="password" required autocomplete="current-password" placeholder="Enter organizer password"
+              class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500/30 focus:border-teal-600 transition" />
+          </div>
+          <p id="pinError" class="hidden text-xs font-semibold text-rose-600 text-center"></p>
+          <button id="authSubmitBtn" type="submit" class="w-full inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-xl bg-gradient-to-r from-emerald-600 via-teal-600 to-sky-600 hover:from-emerald-700 hover:to-sky-700 text-white font-bold text-sm shadow-lg shadow-teal-600/20 transition">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span>Sign In to Admin Dashboard</span>
           </button>
         </form>
-        <div class="text-[11px] text-slate-400">Default PIN is <span class="font-mono font-bold text-teal-700">2026</span> • Customizable inside Payment Setup</div>
+        <div class="text-[11px] text-slate-400">Secured by <span class="font-bold text-teal-700">Firebase Authentication</span> • Students register with zero login</div>
       </div>
     </div>
   </div>
@@ -1049,25 +1057,69 @@
         });
       }
 
-      // PIN Login
-      document.getElementById('pinLoginForm').addEventListener('submit', function (e) {
+      // Firebase Organizer Email/Password Login
+      function ensureFirebaseAppForAuth() {
+        const fbCfg = getFirebaseConfig();
+        if (!fbCfg || !fbCfg.apiKey || typeof window.firebase === 'undefined') return null;
+        if (!window.firebase.apps.length) window.firebase.initializeApp(fbCfg);
+        return window.firebase.auth ? window.firebase.auth() : null;
+      }
+
+      const authInstance = ensureFirebaseAppForAuth();
+      if (authInstance) {
+        authInstance.onAuthStateChanged(function (user) {
+          if (user) {
+            document.getElementById('pinError').classList.add('hidden');
+            document.getElementById('pinLockScreen').classList.add('hidden');
+            document.getElementById('adminApp').classList.remove('hidden');
+            initFirebaseAdmin();
+            refreshAll();
+          } else {
+            document.getElementById('adminApp').classList.add('hidden');
+            document.getElementById('pinLockScreen').classList.remove('hidden');
+          }
+        });
+      }
+
+      document.getElementById('pinLoginForm').addEventListener('submit', async function (e) {
         e.preventDefault();
-        config = loadStorage('hepb_config_v3', DEFAULT_CONFIG);
-        const entered = document.getElementById('pinInput').value.trim();
-        const expected = String(config.adminPin || '2026');
-        if (entered === expected) {
-          document.getElementById('pinError').classList.add('hidden');
-          document.getElementById('pinLockScreen').classList.add('hidden');
-          document.getElementById('adminApp').classList.remove('hidden');
-          refreshAll();
-          showToast('Welcome to HepB Shield Admin Portal!', 'success');
-        } else {
-          document.getElementById('pinError').classList.remove('hidden');
+        const errEl = document.getElementById('pinError');
+        const btn = document.getElementById('authSubmitBtn');
+        const email = document.getElementById('authEmailInput').value.trim();
+        const pass = document.getElementById('authPassInput').value;
+        errEl.classList.add('hidden');
+
+        const auth = ensureFirebaseAppForAuth();
+        if (!auth) {
+          errEl.textContent = 'Firebase Auth library failed to load. Check internet connection.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+        try {
+          if (btn) btn.disabled = true;
+          await auth.signInWithEmailAndPassword(email, pass);
+          showToast('Signed in as ' + email, 'success');
+        } catch (err) {
+          const code = (err && err.code) || '';
+          if (code === 'auth/operation-not-allowed') {
+            errEl.textContent = 'Enable Email/Password in Firebase Console -> Authentication first.';
+          } else if (code === 'auth/user-not-found' || code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+            errEl.textContent = 'Invalid organizer email or password.';
+          } else {
+            errEl.textContent = (err && err.message) ? err.message : 'Sign-in failed. Please try again.';
+          }
+          errEl.classList.remove('hidden');
+        } finally {
+          if (btn) btn.disabled = false;
         }
       });
 
       document.getElementById('lockAdminBtn').addEventListener('click', function () {
-        document.getElementById('pinInput').value = '';
+        const auth = ensureFirebaseAppForAuth();
+        document.getElementById('authPassInput').value = '';
+        if (auth) {
+          auth.signOut().catch(function () {});
+        }
         document.getElementById('adminApp').classList.add('hidden');
         document.getElementById('pinLockScreen').classList.remove('hidden');
       });
