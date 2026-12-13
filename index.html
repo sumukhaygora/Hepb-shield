@@ -370,6 +370,23 @@
     </section>
 
     <!-- STEP 1: Registration Form (Only 3-Dose Schedule) -->
+    <!-- Already Registered: Retrieve Pass QR & PDF (Read-Only Lookup) -->
+    <section id="alreadyRegisteredBanner" class="mb-5 rounded-[22px] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm bg-teal-50/90 border border-teal-200/80">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 shadow-sm bg-teal-700 text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5zM13.5 14.625h2.25v2.25H13.5v-2.25zm4.5 0h2.25v2.25H18v-2.25zm-2.25 2.25H18v2.25h-2.25v-2.25zm2.25 2.25h2.25v2.25H18v-2.25zm-4.5 0h2.25v2.25H13.5v-2.25z"/></svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-bold leading-snug text-teal-950">Already registered &amp; paid?</div>
+          <div class="text-xs leading-snug text-teal-800/80">Download your unique 3-Dose Pass QR &amp; PDF receipt anytime — no need to register again.</div>
+        </div>
+      </div>
+      <button id="openRetrievePassBtn" type="button" class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold shadow-sm transition active:scale-[0.98] bg-teal-700 hover:bg-teal-800 text-white">
+        <span>Get My Pass QR &amp; PDF</span>
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"/></svg>
+      </button>
+    </section>
+
     <section id="step1Section" class="apple-card rounded-[28px] overflow-hidden">
       <div class="grid grid-cols-1 lg:grid-cols-12">
         <div class="lg:col-span-8 p-6 sm:p-10">
@@ -752,6 +769,36 @@
 
   </main>
 
+  <!-- Already Registered: Retrieve Pass QR & PDF Modal -->
+  <div id="retrievePassModal" class="hidden fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm">
+    <div class="w-full max-w-md rounded-[28px] bg-white shadow-2xl border border-slate-200/80 overflow-hidden">
+      <div class="px-6 pt-5 pb-4 border-b border-slate-100 flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-teal-100 text-teal-800">Already Registered • ARISTEONS</span>
+          <h3 class="mt-1.5 text-lg font-bold text-[#1d1d1f]">Retrieve Your Pass QR &amp; PDF</h3>
+          <p class="text-xs text-[#6e6e73] mt-0.5">Enter your Roll Number and registered WhatsApp Number to download your unique QR &amp; receipt.</p>
+        </div>
+        <button id="closeRetrievePassModalBtn" type="button" aria-label="Close" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-lg leading-none transition">&times;</button>
+      </div>
+      <form id="retrievePassForm" class="p-6 space-y-4">
+        <div>
+          <label for="retrieveRollInput" class="block text-xs font-semibold text-[#1d1d1f] mb-1.5">Roll Number (or Receipt / Pass ID)</label>
+          <input id="retrieveRollInput" type="text" required autocomplete="off" placeholder="e.g. 042 or RGUHS 1" class="w-full rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm text-[#1d1d1f] outline-none focus:bg-white focus:ring-4 transition focus:ring-teal-500/30 focus:border-teal-600" />
+        </div>
+        <div>
+          <label for="retrieveWhatsappInput" class="block text-xs font-semibold text-[#1d1d1f] mb-1.5">Registered 10-Digit WhatsApp Number</label>
+          <input id="retrieveWhatsappInput" type="tel" inputmode="numeric" maxlength="10" required autocomplete="off" placeholder="10-digit WhatsApp number" class="w-full rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm text-[#1d1d1f] outline-none focus:bg-white focus:ring-4 transition focus:ring-teal-500/30 focus:border-teal-600" />
+        </div>
+        <div id="retrievePassStatus" class="hidden rounded-2xl px-3.5 py-2.5 text-xs font-medium"></div>
+        <button id="retrievePassSubmitBtn" type="submit" class="w-full rounded-2xl py-3.5 text-sm font-semibold shadow-sm transition active:scale-[0.99] bg-teal-700 hover:bg-teal-800 text-white">
+          Find My Pass QR &amp; PDF
+        </button>
+        <p class="text-[11px] text-center text-[#6e6e73]">Read-only lookup • Does not alter your registration or require re-payment.</p>
+      </form>
+    </div>
+  </div>
+
+
   <footer class="mt-auto border-t border-black/[0.06] bg-white py-5 text-center text-xs text-[#6e6e73]">
     <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
       <span>HepB Shield • Student Vaccination Registration</span>
@@ -876,7 +923,7 @@
 
           <!-- Reliable Direct Pay Details -->
           <div class="rounded-2xl apple-surface p-4 space-y-2.5 border border-black/[0.05]">
-            <div class="flex items-center justify-between gap-2 bg-white rounded-xl px-3.5 py-3 border border-black/[0.06]">
+            <div id="gwPhoneRow" class="flex items-center justify-between gap-2 bg-white rounded-xl px-3.5 py-3 border border-black/[0.06]">
               <div class="min-w-0">
                 <div class="text-[10px] font-semibold text-[#6e6e73]">UPI Mobile Number</div>
                 <div id="gwPhoneCopyText" class="text-base font-mono font-bold text-[#1d1d1f]">6361936854</div>
@@ -885,18 +932,18 @@
             </div>
             <div class="flex items-center justify-between gap-2 bg-white rounded-xl px-3.5 py-3 border border-black/[0.06]">
               <div class="min-w-0">
-                <div class="text-[10px] font-semibold text-[#6e6e73]">UPI ID (Sumukh Y Gora • SBI - 2078)</div>
-                <div id="gwUpiIdText2" class="text-sm font-mono font-bold text-[#1d1d1f] truncate">6361936854@ybl</div>
+                <div id="gwUpiLabel2" class="text-[10px] font-semibold text-[#6e6e73]">UPI ID (Sumukh Y Gora • Janatha Seva Cooperative Bank Ltd)</div>
+                <div id="gwUpiIdText2" class="text-sm font-mono font-bold text-[#1d1d1f] truncate">6361936854-2@ybl</div>
               </div>
-              <button id="copyUpiBtn2" type="button" class="px-4 py-2 rounded-full bg-[#f5f5f7] hover:bg-slate-200 border border-black/[0.08] text-xs font-semibold text-[#1d1d1f] transition shrink-0">Copy ID</button>
+              <button id="copyUpiBtn2" type="button" class="px-4 py-2 rounded-full bg-[#1d1d1f] hover:bg-black text-white text-xs font-semibold transition shrink-0">Copy UPI ID</button>
             </div>
           </div>
 
           <!-- Quick 3-Step Guide -->
           <div class="rounded-2xl bg-teal-50/70 border border-teal-200/80 p-3.5 text-xs text-teal-950 space-y-1">
             <div class="font-bold">How to pay smoothly (no decline error):</div>
-            <div>1. Tap <strong>Copy Number</strong> above (or <strong>Save QR</strong> in the QR Code tab).</div>
-            <div>2. Open PhonePe, GPay, or Paytm on your phone and pay <strong id="gwManualAmountText">₹231</strong> to <strong>Sumukh Y Gora</strong>.</div>
+            <div>1. Tap <strong>Copy UPI ID</strong> above (or <strong>Take QR Screenshot</strong> in the QR Code tab).</div>
+            <div>2. Open PhonePe, GPay, or Paytm on your phone and pay <strong id="gwManualAmountText">₹231</strong> to <strong id="gwManualPayeeText">Sumukh Y Gora</strong>.</div>
             <div>3. Take a screenshot of the success screen and upload it in the next step.</div>
           </div>
 
@@ -907,7 +954,7 @@
 
         <div class="pt-2 border-t border-black/[0.05] flex items-center justify-between text-[11px] text-[#6e6e73]">
           <span class="inline-flex items-center gap-1"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-teal-600"></i> Strict Account Verification</span>
-          <span>State Bank of India - 2078</span>
+          <span id="gwFooterBankLabel">Janatha Seva Cooperative Bank Ltd</span>
         </div>
       </div>
     </div>
@@ -957,30 +1004,66 @@
   <!-- CAMERA SHUTTER FLASH -->
   <div id="shutterFlash" class="hidden fixed inset-0 z-[80] bg-white pointer-events-none"></div>
 
-  <!-- ANTI-INSPECT SECURITY OVERLAY -->
-  <div id="securityLockOverlay" class="hidden fixed inset-0 z-[9999] bg-white/95 backdrop-blur-xl flex items-center justify-center p-6 text-center">
-    <div class="max-w-sm space-y-3">
-      <div class="mx-auto w-14 h-14 rounded-2xl bg-rose-50 border border-rose-200 flex items-center justify-center text-rose-600">
-        <i data-lucide="shield-alert" class="w-7 h-7"></i>
-      </div>
-      <h2 class="text-lg font-bold text-[#1d1d1f]">Protected Portal</h2>
-      <p class="text-xs text-[#6e6e73] leading-relaxed">Developer tools and code inspection are disabled on this registration portal to protect student and payment integrity. Please close DevTools to continue.</p>
-    </div>
-  </div>
-
   <script>
     (function () {
       'use strict';
 
       const DEFAULT_CONFIG = {
         driveTitle: 'ARISTEONS • HepB Shield',
+        activeQrId: 'qr2',
         payeeName: 'Sumukh Y Gora',
-        upiId: '6361936854@ybl',
-        bankLabel: 'State Bank of India - 2078',
+        upiId: '6361936854-2@ybl',
+        qrUpiId: '6361936854-2@ibl',
+        bankLabel: 'Janatha Seva Cooperative Bank Ltd',
         accountLast4: '2078',
         feePerDose: 77,
         orgWhatsapp: '6361936854'
       };
+
+      const PAYMENT_ACCOUNTS = [
+        {
+          id: 'qr1',
+          shortLabel: 'Sumukh Y Gora (SBI - 2078)',
+          payeeName: 'Sumukh Y Gora',
+          upiId: '6361936854@ybl',
+          qrUpiId: '6361936854@ybl',
+          bankLabel: 'State Bank of India - 2078',
+          phone: '6361936854',
+          ocrTokens: ['sumukh', 'gora', '6361936854@ybl', '6361936854@axl', '6361936854', '2078']
+        },
+        {
+          id: 'qr2',
+          shortLabel: 'Sumukh Y Gora (Janatha Seva Bank)',
+          payeeName: 'Sumukh Y Gora',
+          upiId: '6361936854-2@ybl',
+          qrUpiId: '6361936854-2@ibl',
+          bankLabel: 'Janatha Seva Cooperative Bank Ltd',
+          phone: '',
+          ocrTokens: ['sumukh', 'gora', '6361936854-2@ybl', '6361936854-2@ibl', '6361936854-2', 'janatha', 'seva']
+        },
+        {
+          id: 'qr3',
+          shortLabel: 'Poojith Reddy (GPay / Axis)',
+          payeeName: 'Poojith Reddy',
+          upiId: 'poojithrm3@okaxis',
+          qrUpiId: 'poojithrm3@okaxis',
+          bankLabel: 'Poojith Reddy • Google Pay / Axis UPI',
+          phone: '',
+          ocrTokens: ['poojith', 'reddy', 'poojithrm3@okaxis', 'poojithrm3', 'okaxis']
+        }
+      ];
+
+      function getActivePaymentAccount() {
+        const activeId = (config.activeQrId || '').toLowerCase();
+        const curUpi = (config.upiId || '').toLowerCase().trim();
+        let found = PAYMENT_ACCOUNTS.find(function (a) { return a.id === activeId; });
+        if (!found && curUpi) {
+          found = PAYMENT_ACCOUNTS.find(function (a) {
+            return a.upiId.toLowerCase() === curUpi || a.qrUpiId.toLowerCase() === curUpi;
+          });
+        }
+        return found || PAYMENT_ACCOUNTS[1];
+      }
 
       const DEFAULT_FIREBASE_CONFIG = {
         apiKey: 'AIzaSyAjhACEc-CrgpM9eORTe4OXErPWXjwacjs',
@@ -1503,8 +1586,11 @@
         // Keep live in-memory config from Firebase (never overwrite with stale/blocked iOS localStorage)
         const perDose = Math.max(1, Number(config.feePerDose || 77));
         const amt = perDose * 3;
-        const upi = config.upiId || DEFAULT_CONFIG.upiId;
-        const phone = upi.split('@')[0] || '6361936854';
+        const acc = getActivePaymentAccount();
+        const upi = config.upiId || acc.upiId;
+        const payee = config.payeeName || acc.payeeName;
+        const bankLbl = config.bankLabel || acc.bankLabel;
+        const phone = acc.phone || (/^[0-9]{10}$/.test(upi.split('@')[0]) ? upi.split('@')[0] : '');
 
         document.getElementById('navDriveTitle').textContent = config.driveTitle || DEFAULT_CONFIG.driveTitle;
         document.getElementById('headerFeeChip').querySelector('span').textContent = '3 Doses • ₹' + amt;
@@ -1516,9 +1602,17 @@
         document.getElementById('qrAmountTag').textContent = '₹' + amt;
         document.getElementById('gwUpiIdText').textContent = upi;
         document.getElementById('gwUpiIdText2').textContent = upi;
-        document.getElementById('gwPhoneCopyText').textContent = phone;
+        const phoneRow = document.getElementById('gwPhoneRow');
+        if (phoneRow) phoneRow.classList.toggle('hidden', !phone);
+        if (phone) document.getElementById('gwPhoneCopyText').textContent = phone;
+        const upiLbl2 = document.getElementById('gwUpiLabel2');
+        if (upiLbl2) upiLbl2.textContent = 'UPI ID (' + payee + ' • ' + bankLbl + ')';
+        const manPayee = document.getElementById('gwManualPayeeText');
+        if (manPayee) manPayee.textContent = payee;
+        const footBank = document.getElementById('gwFooterBankLabel');
+        if (footBank) footBank.textContent = bankLbl;
         document.getElementById('gwManualAmountText').textContent = '₹' + amt;
-        document.getElementById('gwBankPayeeLabel').textContent = (config.payeeName || DEFAULT_CONFIG.payeeName) + ' • ' + (config.bankLabel || DEFAULT_CONFIG.bankLabel);
+        document.getElementById('gwBankPayeeLabel').textContent = payee + ' • ' + bankLbl;
         document.getElementById('verifyAmount').textContent = '₹' + amt;
       }
 
@@ -1584,7 +1678,9 @@
       function buildUpiQueryParams() {
         const amt = getAmount().toFixed(2);
         const note = 'HepB 3Dose ' + state.student.rollNo + ' ' + state.student.name;
-        return 'pa=' + encodeURIComponent(config.upiId || DEFAULT_CONFIG.upiId)
+        const acc = getActivePaymentAccount();
+        const qrPa = config.qrUpiId || (config.upiId === acc.upiId ? acc.qrUpiId : config.upiId) || acc.qrUpiId;
+        return 'pa=' + encodeURIComponent(qrPa)
           + '&pn=' + encodeURIComponent(config.payeeName || DEFAULT_CONFIG.payeeName)
           + '&am=' + encodeURIComponent(amt)
           + '&cu=INR'
@@ -1914,15 +2010,54 @@
         const digitsOnly = raw.replace(/\D/g, '');
 
         const upiLower = (config.upiId || DEFAULT_CONFIG.upiId).toLowerCase();
-        const upiUser = upiLower.split('@')[0];
-        const payeeTokens = (config.payeeName || DEFAULT_CONFIG.payeeName).toLowerCase().split(/\s+/).filter(function (w) { return w.length >= 4; });
-        const accLast4 = (config.accountLast4 || '2078').trim();
+        const activeAcc = getActivePaymentAccount();
+        let matchedAccount = null;
 
-        const hasUpiExact = compact.indexOf(upiLower.replace(/[^a-z0-9@]/g, '')) !== -1;
-        const hasPhone = upiUser.length >= 6 && (compact.indexOf(upiUser) !== -1 || digitsOnly.indexOf(upiUser) !== -1);
-        const hasPayee = payeeTokens.length > 0 && (lower.indexOf('sumukh') !== -1 || payeeTokens.every(function (t) { return lower.indexOf(t) !== -1; }));
-        const hasBankLast4 = accLast4 && lower.indexOf(accLast4) !== -1 && (lower.indexOf('sbi') !== -1 || lower.indexOf('state bank') !== -1);
-        state.ocrAccountOk = hasUpiExact || hasPhone || hasPayee || hasBankLast4;
+        // Check all 3 authorized organizer QR accounts (SBI, Janatha Seva, Poojith Reddy)
+        // Prioritize specific UPI ID / handle matches first so we tag the exact account accurately
+        for (let i = 0; i < PAYMENT_ACCOUNTS.length; i++) {
+          const acc = PAYMENT_ACCOUNTS[i];
+          const u1 = acc.upiId.toLowerCase().replace(/[^a-z0-9@-]/g, '');
+          const u2 = acc.qrUpiId.toLowerCase().replace(/[^a-z0-9@-]/g, '');
+          const rawCompact = lower.replace(/[^a-z0-9@-]/g, '');
+          if (rawCompact.indexOf(u1) !== -1 || rawCompact.indexOf(u2) !== -1) {
+            matchedAccount = acc;
+            break;
+          }
+        }
+        if (!matchedAccount) {
+          for (let i = 0; i < PAYMENT_ACCOUNTS.length; i++) {
+            const acc = PAYMENT_ACCOUNTS[i];
+            const nameParts = acc.payeeName.toLowerCase().split(/\s+/).filter(function (w) { return w.length >= 4; });
+            const hasToken = acc.ocrTokens.some(function (tk) {
+              const t = tk.toLowerCase();
+              return lower.indexOf(t) !== -1 || compact.indexOf(t.replace(/[^a-z0-9@]/g, '')) !== -1 || (t.length >= 8 && digitsOnly.indexOf(t.replace(/\D/g, '')) !== -1);
+            });
+            const hasName = nameParts.length > 0 && nameParts.every(function (p) { return lower.indexOf(p) !== -1; });
+            if (hasToken || hasName) {
+              // Distinguish Sumukh QR2 vs QR1 if Janatha Seva or -2 appears
+              if (acc.id === 'qr1' && (lower.indexOf('janatha') !== -1 || lower.indexOf('seva') !== -1 || lower.indexOf('6361936854-2') !== -1 || activeAcc.id === 'qr2')) {
+                matchedAccount = PAYMENT_ACCOUNTS[1];
+              } else {
+                matchedAccount = acc;
+              }
+              break;
+            }
+          }
+        }
+        // Also allow any custom UPI ID / Payee Name set in Admin Portal
+        if (!matchedAccount) {
+          const upiUser = upiLower.split('@')[0];
+          const payeeTokens = (config.payeeName || DEFAULT_CONFIG.payeeName).toLowerCase().split(/\s+/).filter(function (w) { return w.length >= 4; });
+          const hasCustomUpi = compact.indexOf(upiLower.replace(/[^a-z0-9@]/g, '')) !== -1 || (upiUser.length >= 6 && compact.indexOf(upiUser.replace(/[^a-z0-9]/g, '')) !== -1);
+          const hasCustomPayee = payeeTokens.length > 0 && payeeTokens.every(function (t) { return lower.indexOf(t) !== -1; });
+          if (hasCustomUpi || hasCustomPayee) {
+            matchedAccount = { shortLabel: (config.payeeName || DEFAULT_CONFIG.payeeName) + ' (' + upiLower + ')' };
+          }
+        }
+
+        state.ocrAccountOk = Boolean(matchedAccount);
+        state.ocrMatchedAccount = matchedAccount ? matchedAccount.shortLabel : '';
 
         const all12 = raw.match(/\b\d{12}\b/g) || [];
         const allT = raw.match(/\bT\d{14,22}\b/gi) || [];
@@ -1943,7 +2078,7 @@
         state.ocrStatusOk = !/\b(failed|declined|unsuccessful|cancelled|canceled|reversed)\b/i.test(raw);
 
         document.getElementById('ocrChecklist').classList.remove('hidden');
-        setCheckCard('chkAccount', state.ocrAccountOk, state.ocrAccountOk ? 'Matched: ' + (config.payeeName || 'Sumukh Y Gora') : 'Not credited to ' + upiLower);
+        setCheckCard('chkAccount', state.ocrAccountOk, state.ocrAccountOk ? 'Matched: ' + (state.ocrMatchedAccount || config.payeeName) : 'Not credited to authorized organizer QR');
         setCheckCard('chkTxn', state.ocrTxnOk, state.ocrTxnOk ? 'Matched screenshot ID' : 'ID not found in screenshot');
         setCheckCard('chkStatus', state.ocrStatusOk, state.ocrStatusOk ? 'Payment valid' : 'Failed / Declined');
 
@@ -1951,11 +2086,11 @@
         banner.classList.remove('hidden');
         if (state.ocrAccountOk && state.ocrTxnOk && state.ocrStatusOk) {
           banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-emerald-100 text-emerald-900 border border-emerald-300';
-          banner.textContent = '✓ Verified: Credited to ' + (config.payeeName || 'Sumukh Y Gora') + ' and Transaction ID matches.';
+          banner.textContent = '✓ Verified: Credited to ' + (state.ocrMatchedAccount || config.payeeName) + ' and Transaction ID matches.';
         } else {
           banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200';
           banner.textContent = !state.ocrAccountOk
-            ? '✕ Account Mismatch: Screenshot must show payment to ' + (config.payeeName || 'Sumukh Y Gora') + ' (' + upiLower + ').'
+            ? '✕ Account Mismatch: Screenshot must show payment to ' + (config.payeeName || 'Organizer') + ' (' + upiLower + ') or an authorized drive QR.'
             : !state.ocrTxnOk
               ? '✕ Transaction ID Mismatch: Entered ID does not match the screenshot.'
               : '✕ Payment failed or declined.';
@@ -2159,6 +2294,7 @@
           dose: 'Full 3-Dose Schedule (D0, D1, D6)',
           amount: getAmount(),
           paymentMode: state.paymentMode,
+          paidToAccount: state.ocrMatchedAccount || (getActivePaymentAccount().shortLabel),
           txnId: txnId,
           normTxnId: normSubmittedTxn,
           screenshotHash: imgHash,
@@ -2174,15 +2310,12 @@
         };
         receipt.qrPayload = JSON.stringify({
           v: 2,
+          b: 'ARISTEONS',
           pid: receipt.vaccinePassId,
           id: receipt.receiptId,
-          n: receipt.name,
           r: receipt.rollNo,
           u: receipt.univRegNo,
-          w: receipt.whatsapp,
-          d: receipt.dose,
-          a: receipt.amount,
-          t: receipt.txnId
+          n: String(receipt.name || '').slice(0, 26)
         });
 
         if (cloudConnected && db) {
@@ -2224,33 +2357,84 @@
         }, 18);
       }
 
+      function buildPassQrPngDataUrl(qrText, darkColor) {
+        if (typeof window.QRCode !== 'function') return '';
+        try {
+          const host = document.createElement('div');
+          host.style.position = 'fixed';
+          host.style.left = '-9999px';
+          host.style.top = '-9999px';
+          document.body.appendChild(host);
+          new window.QRCode(host, {
+            text: qrText,
+            width: 320,
+            height: 320,
+            colorDark: darkColor || '#1d1d1f',
+            colorLight: '#ffffff',
+            correctLevel: window.QRCode.CorrectLevel.L
+          });
+          const srcCanvas = host.querySelector('canvas');
+          let outUrl = '';
+          if (srcCanvas) {
+            const padded = document.createElement('canvas');
+            padded.width = 384;
+            padded.height = 384;
+            const pctx = padded.getContext('2d');
+            pctx.fillStyle = '#ffffff';
+            pctx.fillRect(0, 0, 384, 384);
+            pctx.imageSmoothingEnabled = false;
+            pctx.drawImage(srcCanvas, 32, 32, 320, 320);
+            outUrl = padded.toDataURL('image/png');
+          } else {
+            const srcImg = host.querySelector('img');
+            if (srcImg && srcImg.src && srcImg.src.startsWith('data:image/')) outUrl = srcImg.src;
+          }
+          host.remove();
+          return outUrl;
+        } catch (e) {
+          return '';
+        }
+      }
+
       function renderStudentPassQr(rec) {
         const box = document.getElementById('studentPassQr');
         if (!box || !rec) return;
         box.innerHTML = '';
-        if (typeof window.QRCode === 'function') {
-          try {
-            new window.QRCode(box, {
-              text: rec.qrPayload || rec.vaccinePassId,
-              width: 144,
-              height: 144,
-              colorDark: '#1d1d1f',
-              colorLight: '#ffffff',
-              correctLevel: window.QRCode.CorrectLevel.M
-            });
-            return;
-          } catch (e) {}
+        const payload = rec.qrPayload || rec.vaccinePassId || rec.receiptId;
+        let dataUrl = buildPassQrPngDataUrl(payload, '#1d1d1f');
+        if (!dataUrl && rec.vaccinePassId) {
+          dataUrl = buildPassQrPngDataUrl(rec.vaccinePassId, '#1d1d1f');
+        }
+        state.currentPassQrDataUrl = dataUrl;
+        if (dataUrl) {
+          const img = document.createElement('img');
+          img.src = dataUrl;
+          img.alt = 'Unique Vaccine Desk Pass QR';
+          img.className = 'w-[152px] h-[152px] rounded-xl block mx-auto';
+          box.appendChild(img);
+          return;
         }
         box.innerHTML = '<div class="text-xs font-mono font-bold">' + (rec.vaccinePassId || rec.receiptId) + '</div>';
       }
 
       function getStudentPassQrDataUrl() {
+        if (state.currentPassQrDataUrl && state.currentPassQrDataUrl.startsWith('data:image/')) {
+          return state.currentPassQrDataUrl;
+        }
+        if (state.currentReceipt) {
+          const payload = state.currentReceipt.qrPayload || state.currentReceipt.vaccinePassId || state.currentReceipt.receiptId;
+          const fresh = buildPassQrPngDataUrl(payload, '#1d1d1f') || buildPassQrPngDataUrl(state.currentReceipt.vaccinePassId || state.currentReceipt.receiptId, '#1d1d1f');
+          if (fresh) {
+            state.currentPassQrDataUrl = fresh;
+            return fresh;
+          }
+        }
         const box = document.getElementById('studentPassQr');
         if (!box) return '';
-        const canvas = box.querySelector('canvas');
-        if (canvas && canvas.toDataURL) { try { return canvas.toDataURL('image/png'); } catch (e) {} }
         const img = box.querySelector('img');
         if (img && img.src && img.src.startsWith('data:image/')) return img.src;
+        const canvas = box.querySelector('canvas');
+        if (canvas && canvas.toDataURL) { try { return canvas.toDataURL('image/png'); } catch (e) {} }
         return '';
       }
 
@@ -2267,9 +2451,8 @@
         document.getElementById('rcptTxnId').textContent = rec.txnId;
         document.getElementById('rcptScreenshotThumb').src = rec.screenshotDataUrl || '';
         document.getElementById('studentPassCode').textContent = rec.vaccinePassId || rec.receiptId;
-        renderStudentPassQr(rec);
-
         updateStepper(3);
+        renderStudentPassQr(rec);
         document.getElementById('step3Section').scrollIntoView({ behavior: 'smooth', block: 'start' });
         fireConfetti();
         typeRewardMessage(
@@ -2322,7 +2505,7 @@
           ['Vaccination Plan', 'Full 3-Dose Schedule (Dose 0, Dose 1, Dose 6)'],
           ['Amount Paid', 'INR ' + rec.amount + '.00'],
           ['Transaction ID / UTR', rec.txnId],
-          ['Credited Account', (config.payeeName || 'Sumukh Y Gora') + ' (' + (config.upiId || '6361936854@ybl') + ')']
+          ['Credited Account', rec.paidToAccount || ((config.payeeName || DEFAULT_CONFIG.payeeName) + ' (' + (config.upiId || DEFAULT_CONFIG.upiId) + ')')]
         ];
         rows.forEach(function (pair, idx) {
           if (idx % 2 === 0) { doc.setFillColor(245, 245, 247); doc.rect(16, y - 5.5, pageW - 32, 8.5, 'F'); }
@@ -2448,19 +2631,153 @@
         }
       }, true);
 
-      // Desktop docked-DevTools detection guard (skips touch/mobile viewports to avoid keyboard false positives)
-      (function initDevToolsGuard() {
-        const isLikelyTouchMobile = ('ontouchstart' in window || navigator.maxTouchPoints > 0) && window.innerWidth < 1024;
-        if (isLikelyTouchMobile) return;
-        const overlay = document.getElementById('securityLockOverlay');
-        if (!overlay) return;
-        setInterval(function () {
-          const widthGap = Math.abs(window.outerWidth - window.innerWidth);
-          const heightGap = Math.abs(window.outerHeight - window.innerHeight);
-          const devtoolsOpen = window.innerWidth >= 768 && (widthGap > 180 || heightGap > 200);
-          overlay.classList.toggle('hidden', !devtoolsOpen);
-        }, 1200);
+      // Already Registered: Read-Only Pass QR & PDF Retrieval
+      (function initRetrievePassLookup() {
+        const PORTAL_BATCH = 'ARISTEONS';
+        const openBtn = document.getElementById('openRetrievePassBtn');
+        const modal = document.getElementById('retrievePassModal');
+        const closeBtn = document.getElementById('closeRetrievePassModalBtn');
+        const form = document.getElementById('retrievePassForm');
+        const rollInput = document.getElementById('retrieveRollInput');
+        const waInput = document.getElementById('retrieveWhatsappInput');
+        const statusEl = document.getElementById('retrievePassStatus');
+        const submitBtn = document.getElementById('retrievePassSubmitBtn');
+        if (!openBtn || !modal || !form) return;
+
+        function setStatus(msg, tone) {
+          if (!statusEl) return;
+          if (!msg) { statusEl.className = 'hidden rounded-2xl px-3.5 py-2.5 text-xs font-medium'; statusEl.textContent = ''; return; }
+          const cls = tone === 'error'
+            ? 'rounded-2xl px-3.5 py-2.5 text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200'
+            : tone === 'success'
+              ? 'rounded-2xl px-3.5 py-2.5 text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200'
+              : 'rounded-2xl px-3.5 py-2.5 text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200';
+          statusEl.className = cls;
+          statusEl.textContent = msg;
+        }
+
+        function openModal() {
+          setStatus('', 'info');
+          modal.classList.remove('hidden');
+          setTimeout(function () { if (rollInput) rollInput.focus(); }, 80);
+        }
+
+        function closeModal() {
+          modal.classList.add('hidden');
+        }
+
+        function normRoll(val) {
+          return String(val || '').trim().toUpperCase().replace(/\s+/g, ' ');
+        }
+
+        function stripLeadingZeros(val) {
+          const s = normRoll(val);
+          return /^\d+$/.test(s) ? String(parseInt(s, 10)) : s;
+        }
+
+        function matchesIdentifier(rec, inputVal) {
+          const q = normRoll(inputVal);
+          const qNum = stripLeadingZeros(inputVal);
+          if (!q) return false;
+          const rRoll = normRoll(rec.rollNo);
+          const rRollNum = stripLeadingZeros(rec.rollNo);
+          const rRcpt = normRoll(rec.receiptId);
+          const rPass = normRoll(rec.vaccinePassId);
+          return (rRoll === q || rRollNum === qNum || rRcpt === q || rPass === q);
+        }
+
+        function matchesPortalBatch(rec) {
+          const b = String(rec.batch || '').trim().toUpperCase();
+          if (PORTAL_BATCH === 'ARISTEONS') return (!b || b === 'ARISTEONS');
+          return b === PORTAL_BATCH;
+        }
+
+        openBtn.addEventListener('click', openModal);
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
+        if (waInput) {
+          waInput.addEventListener('input', function () {
+            this.value = this.value.replace(/\D/g, '').slice(0, 10);
+          });
+        }
+
+        form.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const rollQuery = String(rollInput.value || '').trim();
+          const waQuery = String(waInput.value || '').replace(/\D/g, '');
+          if (!rollQuery) { setStatus('Please enter your Roll Number (or Receipt / Pass ID).', 'error'); return; }
+          if (waQuery.length !== 10) { setStatus('Please enter your 10-digit registered WhatsApp number.', 'error'); return; }
+
+          submitBtn.disabled = true;
+          const origBtnText = submitBtn.textContent;
+          submitBtn.textContent = 'Searching registration...';
+          setStatus('Checking your verified registration...', 'info');
+
+          try {
+            let candidates = [];
+            if (cloudConnected && db) {
+              const snap = await db.collection('hepb_registrations').where('whatsapp', '==', waQuery).get();
+              snap.forEach(function (docSnap) {
+                const d = docSnap.data();
+                if (d) candidates.push(d);
+              });
+            }
+            // Fallback to local records if cloud returned none
+            if (!candidates.length) {
+              const localList = loadStorage('hepb_records_v1', []);
+              if (Array.isArray(localList)) {
+                candidates = localList.filter(function (item) {
+                  return String(item.whatsapp || '').replace(/\D/g, '') === waQuery;
+                });
+              }
+            }
+
+            const idMatches = candidates.filter(function (rec) { return matchesIdentifier(rec, rollQuery); });
+            if (!idMatches.length) {
+              setStatus('No registration found for Roll No "' + rollQuery + '" with WhatsApp ' + waQuery + '. Please double-check both details.', 'error');
+              submitBtn.disabled = false;
+              submitBtn.textContent = origBtnText;
+              return;
+            }
+
+            // Prefer matching portal batch, then newest createdAtMs
+            idMatches.sort(function (a, b) {
+              const aMatch = matchesPortalBatch(a) ? 1 : 0;
+              const bMatch = matchesPortalBatch(b) ? 1 : 0;
+              if (aMatch !== bMatch) return bMatch - aMatch;
+              return (b.createdAtMs || 0) - (a.createdAtMs || 0);
+            });
+
+            const found = Object.assign({}, idMatches[0]);
+            const resolvedBatch = String(found.batch || PORTAL_BATCH).trim().toUpperCase() || PORTAL_BATCH;
+            found.batch = resolvedBatch;
+            found.vaccinePassId = found.vaccinePassId || found.receiptId;
+            found.timestamp = found.timestamp || (found.createdAtMs ? new Date(found.createdAtMs).toLocaleString('en-IN') : new Date().toLocaleString('en-IN'));
+            // Rebuild compact overflow-proof QR payload compatible with Unified All-Batch Scanner
+            found.qrPayload = JSON.stringify({
+              v: 2,
+              b: resolvedBatch,
+              pid: found.vaccinePassId,
+              id: found.receiptId,
+              r: found.rollNo,
+              u: found.univRegNo || '',
+              n: String(found.name || '').slice(0, 26)
+            });
+
+            state.currentReceipt = found;
+            state.currentPassQrDataUrl = '';
+            closeModal();
+            showCelebrationStep(found);
+            showToast('Pass QR & PDF receipt restored!', 'success');
+          } catch (err) {
+            setStatus('Unable to reach server right now. Please check your internet connection and try again.', 'error');
+          } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = origBtnText;
+          }
+        });
       })();
+
     })();
   </script>
 </body>
